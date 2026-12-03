@@ -25,7 +25,7 @@ Reproduce the historical evidence with `git log --reverse` and `git show <sha>`.
 | `vercel.json` | BeatEmPie-Phaser and Orbital-Breach: `vercel.json` | Count-Dawn enforces frame-ancestors and reports the broader CSP; siblings differ in enforcement, allowed origins and cache matchers. Orbital has client-specific deploy commands. |
 | `eslint.config.js` | BeatEmPie-Phaser: `eslint.config.js` | Scaffold flat-config structure is related; Count-Dawn ignores tests and enforces unused-variable/any rules. Orbital has no equivalent. |
 | `public/analytics.js` | BeatEmPie-Phaser: `public/analytics.js`; Orbital-Breach: `client/public/analytics.js` | Common GA bootstrap structure; production hostname and measurement ID must stay game-specific. |
-| `public/consent.js` | Byte-identical copy in all five GA sites (games, Dotkemon `web/consent.js`, personal site `public/consent.js`) | Shared cookie consent v1.0.0; never edit one copy alone. `analytics.js` now only holds per-site settings. |
+| `public/consent.js` | Byte-identical copy in all five GA sites (games, Dotkemon `web/consent.js`, personal site `public/consent.js`) | Shared cookie consent v1.0.1; never edit one copy alone. `analytics.js` now only holds per-site settings. |
 
 The GA bootstrap was introduced here by `e7dd6ee0dbddcfab8c338e6f54892a746a7b9a01`
 (2026-10-22), in BeatEmPie by `6b5e1df1ac1a8f8e1e449206480e5832261d03c3`,
