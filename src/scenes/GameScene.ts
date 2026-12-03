@@ -77,6 +77,7 @@ import { TEXTURES, ANIMS, AUDIO, BLOOD_DECALS, type Dir4 } from '../utils/assetK
 import { VAMPIRE_SUNBURN_DURATION_MS } from '../utils/animations';
 import { emptyRunStats } from '../types/game';
 import type { BossKind, EndCause, HunterKind, RunStats, RunSummary } from '../types/game';
+import { setConsentMenuLinks } from '../utils/consentLinks';
 
 type Phase = 'menu' | 'intro' | 'playing' | 'transition' | 'ended';
 
@@ -552,6 +553,7 @@ export class GameScene extends Phaser.Scene {
     // neither restarts it nor stacks a second copy.
     this.audio.playMainTitle();
     this.audio.enterMenuMode();
+    setConsentMenuLinks(true);
     this.game.events.emit('menu-ready');
   }
 
@@ -591,6 +593,7 @@ export class GameScene extends Phaser.Scene {
   private startIntro(): void {
     if (this.phase !== 'menu') return;
     this.phase = 'intro';
+    setConsentMenuLinks(false);
     this.audio.exitMenuMode();
     // The cold open and the coffin flight are watched, not played — teeth
     // tracking the mouse across a cutscene read as a bug. Every screen with a
@@ -2790,6 +2793,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    setConsentMenuLinks(false);
     // Whatever comes next (game over, victory, the menu again) is clickable.
     setVampireCursorVisible(true);
     // This runs on SHUTDOWN as scene.start(GameOver) tears us down. A throw
