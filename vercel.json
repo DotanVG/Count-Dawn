@@ -1,17 +1,32 @@
 {
-  "git": { "deploymentEnabled": { "**": false, "main": true, "staging": true } },
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "staging": true
+    }
+  },
   "headers": [
     {
       "source": "/assets/:file([A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\\.(?:js|css))",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
         {
           "key": "Content-Security-Policy",
           "value": "frame-ancestors 'self' https://*.itch.io https://itch.io https://html-classic.itch.zone https://html.itch.zone https://*.itch.zone https://*.hwcdn.net https://kamario.games https://*.kamario.games"
@@ -26,5 +41,13 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/**/*.ts": {
+      "regions": [
+        "dub1"
+      ],
+      "includeFiles": "api/_lib/migration.sql"
+    }
+  }
 }
