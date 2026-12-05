@@ -542,6 +542,42 @@ export const BLOOD = {
   decalFadeMs: 2600,
 } as const;
 
+/**
+ * Collectible-blood readability (BloodPickup only - decals and every other
+ * blood effect are deliberately untouched). Romi's droplet is ~9x18 screen px
+ * of red on a red/blue rug, so each bloodlet gets a pale rim, a soft additive
+ * halo that breathes, and a staggered four-point twinkle.
+ */
+export const BLOOD_GLOW = {
+  /**
+   * Two-ring outline, widths in SOURCE pixels (the droplet is drawn at
+   * BLOOD.dropletScale, so 3 ~= 1 screen px). A dark ring hugging the drop reads
+   * on the rug's pale lines; a light ring outside it reads on the dark ones.
+   */
+  outlinePx: 3,
+  outlineColor: 0x24030c,
+  outlineAlpha: 0.95,
+  rimPx: 6,
+  rimColor: 0xffe1e6,
+  rimAlphaMin: 0.55,
+  rimAlphaMax: 1,
+  /** One full rim breath, ms (yoyo: half each way). */
+  rimPeriodMs: 1400,
+  haloColor: 0xff3d5e,
+  /** Halo diameter as a multiple of the droplet's art height (screen px). */
+  haloSize: 3,
+  haloAlphaMin: 0.35,
+  haloAlphaMax: 0.7,
+  twinkleColor: 0xfff4f6,
+  /** Four-point star, screen px across at full size. */
+  twinkleSize: 16,
+  /** Star grow+shrink time, ms. */
+  twinkleMs: 260,
+  /** Rest between twinkles, ms, plus up to this much random so a field of drops shimmers instead of blinking in step. */
+  twinkleGapMs: 1300,
+  twinkleJitterMs: 1100,
+} as const;
+
 export function bloodTargetForNight(night: number): number {
   return BLOOD.target + Math.max(0, night - 1) * BLOOD.targetIncreasePerNight;
 }
