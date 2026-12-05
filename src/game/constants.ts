@@ -66,10 +66,15 @@ export const DEPTHS = {
   wall: -2,
   coffinGlow: 3,
   coffin: 4,
-  pickup: 5,
   corpse: 6,
-  /** Floor-level effects: the garlic throwers' targeting crosshair. */
+  /** Floor-level effects: the garlic throwers' targeting crosshair, and kill-stain decals. */
   groundFx: 7,
+  /**
+   * Collectible blood sits ABOVE the floor stains (it used to be under them at
+   * 5, so a fresh kill's decal painted over its own droplets) but still below
+   * every hunter, boss and the Count.
+   */
+  pickup: 7.5,
   hunter: 8,
   boss: 9,
   player: 10,
