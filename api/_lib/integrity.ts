@@ -7,6 +7,8 @@ import { displayName, normalizeName, nicknameError } from '../../src/leaderboard
 
 const TTL = 24 * 60 * 60 * 1000;
 const MAX_ACTIVE = 10_000, MAX_RATES = 20_000;
+// 60 GETs/min per IP: enough for page load and refresh, tight against scrape/DoS.
+const GET_LEADERBOARD_LIMIT = 60;
 interface State extends Totals {
   night: number; startedAt: number; lastEnd: number; ended: boolean; used: boolean;
   near: number; flagged: boolean; lastHash: string; version: string;
@@ -63,7 +65,13 @@ export function createService(db: Client, env: Environment, now: () => number = 
         if (request.method !== 'GET') return json({error:'Use GET.'},405,{allow:'GET'});
         const range = url.searchParams.get('range') ?? 'all';
         if (!['all','week'].includes(range)) return json({error:'Unknown board.'},400);
-        const week = weekKey(now());
+        const at = now();
+        const allowed = await transaction(async tx => {
+          await clean(tx,at);
+          return rate(tx,`leaderboard-ip:${ip}`,GET_LEADERBOARD_LIMIT,at);
+        });
+        if (!allowed) return json({error:'Too many requests. Try again shortly.'},429,{'retry-after':'60'});
+        const week = weekKey(at);
         return json({entries:range === 'all' ? await store.topAllTime(env) : await store.topWeekly(env,week),range,week});
       }
       if (request.method !== 'POST') return json({error:'Use POST.'},405,{allow:'POST'});

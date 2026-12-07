@@ -176,6 +176,17 @@ test('terminal required, expiry, foreign origin and rate limit enforced',async t
   h.advance(86400001);assert.equal((await h.submit(token,0)).status,401);
   assert.equal(Number((await h.db.execute('SELECT count(*) AS n FROM runs')).rows[0].n),0);
 });
+test('GET /api/leaderboard is allowed under 60/min per IP and returns 429 over the cap',async t=>{
+  const h=await harness(t);
+  const board=ip=>h.service.handle(new Request('https://game.test/api/leaderboard?range=all'),ip);
+  for(let i=0;i<60;i++)assert.equal((await board('local')).status,200);
+  const over=await board('local');
+  assert.equal(over.status,429);
+  assert.equal(over.headers.get('retry-after'),'60');
+  assert.equal((await board('other')).status,200);
+  h.advance(60000);
+  assert.equal((await board('local')).status,200);
+});
 test('parallel submit cannot consume a token twice; failed score write rolls token back',async t=>{
   const h=await harness(t),token=await h.start();h.advance(59000);
   await h.checkpoint(token,log(1,{outcome:'death'}));
@@ -208,6 +219,10 @@ test('real libsql migration twice, upsert only higher, HE normalization dedup, e
   assert.equal(Number((await db.execute('SELECT count(*) AS n FROM scores')).rows[0].n),3);
   assert.equal(environment('production'),'prod');for(const value of ['preview','development',undefined,'prod'])assert.equal(environment(value),'preview');
   assert.equal(weekKey(Date.UTC(2027,0,1)),'2026-W53');
+  for(const table of ['scores','weekly_scores']){
+    const sql=String((await db.execute(`SELECT sql FROM sqlite_master WHERE name='${table}'`)).rows[0].sql);
+    assert.match(sql,/CHECK\(env IN \('prod','preview'\)\)/);
+  }
 });
 test('storage top 50, fixed nickname row growth, bounded ranking retention and two weekly partitions',async t=>{
   const db=createClient({url:'file::memory:'});t.after(()=>db.close());const store=createStore(db);await store.migrate();
