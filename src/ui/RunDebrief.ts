@@ -6,14 +6,27 @@ import type { RunSummary } from '../types/game';
 import { END_LANES, END_SCREEN as C, easeOut, laneTiming } from './endScreenConfig';
 
 const ASSETS = 'assets/ui/endscreen/';
-const GLYPHS = '0123456789,.x';
+const GLYPHS = '0123456789,.x:';
+
+/** The Pixo digit sheet has no ':'; derive one (frame 13) by stacking the period dot twice. */
+function addColonGlyph(scene: Phaser.Scene, key: string): void {
+  const texture = scene.textures.get(key);
+  const source = texture.getSourceImage() as HTMLImageElement;
+  if (source.width >= 14 * 12) return;
+  const canvas = document.createElement('canvas'); canvas.width = 14 * 12; canvas.height = 17;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(source, 0, 0);
+  for (const y of [4, 10]) ctx.drawImage(source, 11 * 12 + 3, 12, 6, 5, 13 * 12 + 3, y, 6, 5);
+  scene.textures.remove(key);
+  scene.textures.addSpriteSheet(key, canvas as unknown as HTMLImageElement, { frameWidth: 12, frameHeight: 17 });
+}
 
 /** Pixo strips and native Phaser nine-slices; no replacement art. */
 export function preloadEndScreen(scene: Phaser.Scene): void {
   for (const { kind } of END_LANES) {
     for (const pose of ['walk', 'stand']) scene.load.spritesheet(`es-${pose}-${kind}`, `${ASSETS}${pose}_down_${kind}.png`, { frameWidth: 64, frameHeight: 64 });
   }
-  for (const [key, file] of [['es-plaque', 'plaque_9slice.png'], ['es-plaque-zero', 'plaque_zero.png'], ['es-panel', 'panel_frame_9slice.png']]) scene.load.image(key, ASSETS + file);
+  for (const [key, file] of [['es-plaque', 'plaque_9slice.png'], ['es-plaque-zero', 'plaque_zero.png']]) scene.load.image(key, ASSETS + file);
   scene.load.spritesheet('es-digits', ASSETS + 'digits_pixel.png', { frameWidth: 12, frameHeight: 17 });
   scene.load.spritesheet('es-digits-blood', ASSETS + 'digits_pixel_blood.png', { frameWidth: 12, frameHeight: 17 });
   scene.load.spritesheet('es-blood-burst', ASSETS + 'fx_blood_burst_6f.png', { frameWidth: 64, frameHeight: 64 });
@@ -26,17 +39,22 @@ class PixelNumber {
   private value = '';
   constructor(scene: Phaser.Scene, blood = false) {
     this.container = scene.add.container();
+    addColonGlyph(scene, blood ? 'es-digits-blood' : 'es-digits');
     this.glyphs = Array.from({ length: 24 }, () => scene.add.image(0, 0, blood ? 'es-digits-blood' : 'es-digits', 0));
     this.container.add(this.glyphs);
   }
-  set(value: number): void {
-    const text = Math.round(value).toLocaleString('en-US');
+  set(value: number, exact?: string): void {
+    const text = exact ?? Math.round(value).toLocaleString('en-US');
     if (text === this.value) return;
     this.value = text;
     this.glyphs.forEach((glyph, i) => {
       glyph.setVisible(i < text.length);
       if (i < text.length) glyph.setFrame(GLYPHS.indexOf(text[i])).setX(Math.round((i - (text.length - 1) / 2) * 10));
     });
+  }
+  /** Rendered width: 10px advance per glyph at 1x, times the container scale. */
+  get width(): number {
+    return Math.max(0, this.value.length * 10 - 2) * this.container.scaleX;
   }
 }
 
@@ -64,7 +82,8 @@ export class RunDebrief {
   private readonly groups: Phaser.GameObjects.Text[];
   private readonly rules: Phaser.GameObjects.Rectangle[];
   private readonly strip: Phaser.GameObjects.Rectangle;
-  private readonly stats: Phaser.GameObjects.Text[];
+  private readonly stats: PixelNumber[];
+  private readonly statSuffix: Phaser.GameObjects.Text[];
   private readonly statLabels: Phaser.GameObjects.Text[];
   private readonly finalNight: Phaser.GameObjects.Text;
   private readonly scoreLabel: Phaser.GameObjects.Text;
@@ -123,7 +142,8 @@ export class RunDebrief {
       return { sprite, plaque, digits, label: name, value, count: 0 };
     });
     this.strip = scene.add.rectangle(0, 0, 100, 64, 0x0d0716, 0.88); this.container.add(this.strip);
-    this.stats = Array.from({ length: 4 }, () => this.text('0', 28, C.colors.value, true));
+    this.stats = Array.from({ length: 4 }, () => { const digits = new PixelNumber(scene); this.container.add(digits.container); return digits; });
+    this.statSuffix = ['kills', 'nights', 'blood', 'survived'].map(label => this.text(label, 12, C.colors.muted).setVisible(false));
     this.statLabels = ['Total kills', 'Nights survived', 'Blood drained', 'Time survived'].map(label => this.text(label, 16, C.colors.muted));
     this.finalNight = this.text('', 16, C.colors.muted).setBackgroundColor('#0d0716').setPadding(4, 2);
     this.scoreLabel = this.text('Final score', 20, C.colors.heading, true);
@@ -211,7 +231,8 @@ export class RunDebrief {
     });
     const statY = this.tight ? 165 : h * (tiny ? 0.585 : 0.665);
     this.strip.setPosition(w / 2, statY).setSize(w - Math.max(12, margin * 2), this.tight ? 20 : tiny ? 24 : 64);
-    this.stats.forEach((stat, i) => stat.setPosition(w * (i + 0.5) / 4, statY - (tiny ? 0 : 9)).setFontSize(this.tight ? 10 : tiny ? 14 : 28));
+    this.stats.forEach((stat, i) => stat.container.setPosition(w * (i + 0.5) / 4, statY - (tiny ? 0 : 9)).setScale(tiny ? 1 : 2));
+    this.statSuffix.forEach(label => label.setFontSize(this.tight ? 9 : 11));
     this.statLabels.forEach((label, i) => label.setPosition(w * (i + 0.5) / 4, statY + 18).setVisible(!tiny));
     this.finalNight.setText(`Final night: ${this.summary.bloodCollected} / ${this.summary.bloodTarget} blood  ·  survived ${this.summary.timeSurvivedSeconds}s`)
       .setPosition(w / 2, h * 0.745).setFontSize(tiny ? 11 : 16);
@@ -219,8 +240,8 @@ export class RunDebrief {
     const scoreX = this.boardOpen && !tiny ? w / 2 : w * 0.27;
     this.scoreLabel.setPosition(scoreX, this.tight ? 182 : h * (tiny ? 0.70 : 0.79)).setFontSize(this.tight ? 11 : tiny ? 14 : 20);
     const digits = this.totals.score.toLocaleString('en-US').length;
-    this.scoreScale = Math.max(1, Math.min(this.tight ? 1 : tiny ? 3 : 4, Math.floor(w * (this.boardOpen ? 0.8 : 0.43) / (digits * 10 + 2))));
-    this.score.container.setPosition(this.tight ? w / 2 : scoreX, this.tight ? 199 : h * (tiny ? 0.795 : 0.865)).setScale(this.scoreScale);
+    this.scoreScale = Math.max(1, Math.min(this.tight ? 1 : tiny ? 3 : 3, Math.floor(w * (this.boardOpen ? 0.8 : 0.43) / (digits * 10 + 2))));
+    this.score.container.setPosition(this.tight ? w / 2 : scoreX, this.tight ? 199 : h * (tiny ? 0.795 : 0.845)).setScale(this.scoreScale);
     if (this.tight) this.scoreLabel.setX(w / 2);
     this.burst.setPosition(scoreX, this.score.container.y).setScale(tiny ? 2 : 4);
     this.narrative.setPosition(this.width / 2, h * 0.70).setFontSize(tiny ? 18 : 24);
@@ -261,11 +282,16 @@ export class RunDebrief {
     this.stats.forEach((stat, i) => {
       const n = Math.round(values[i] * easeOut((time - C.statsAtMs - i * C.statsStaggerMs) / C.statsCountMs));
       const text = i === 3 ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}` : n.toLocaleString('en-US');
-      stat.setText(this.compact ? `${text}${this.tight && i === 3 ? '' : ` ${['kills', 'nights', 'blood', 'survived'][i]}`}` : text).setVisible(time >= C.statsAtMs);
+      stat.set(n, text); stat.container.setVisible(time >= C.statsAtMs);
+      const suffix = this.statSuffix[i], showSuffix = this.compact && !(this.tight && i === 3) && time >= C.statsAtMs;
+      const sw = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), cx = sw * (i + 0.5) / 4, group = stat.width + 5 + suffix.width;
+      stat.container.x = showSuffix ? cx - group / 2 + stat.width / 2 : cx;
+      if (showSuffix) suffix.setPosition(cx + group / 2 - suffix.width / 2, stat.container.y);
+      suffix.setVisible(showSuffix);
     });
     this.strip.setVisible(time >= C.statsAtMs);
     this.statLabels.forEach(label => label.setVisible(!this.compact && time >= C.statsAtMs));
-    this.finalNight.setVisible(!this.tight && time >= C.statsAtMs);
+    this.finalNight.setVisible(!this.compact && time >= C.statsAtMs);
     this.score.set(this.totals.score * easeOut((time - C.scoreAtMs) / C.scoreCountMs));
     this.score.container.setVisible(time >= C.scoreAtMs); this.scoreLabel.setVisible(time >= C.scoreAtMs); this.hint.setVisible(time < C.scoreAtMs);
     this.narrative.setVisible(time < C.statsAtMs);
