@@ -1763,7 +1763,7 @@ export class GameScene extends Phaser.Scene {
     if (pickup.collecting) return;
     pickup.collecting = true;
     (pickup.body as Phaser.Physics.Arcade.Body).enable = false;
-    this.tweens.killTweensOf(pickup); // stop the idle bob
+    this.tweens.killTweensOf(pickup); // Cancel any unfinished scatter before the flight.
     pickup.setDepth(DEPTHS.hud + 1);
 
     this.tweens.add({
