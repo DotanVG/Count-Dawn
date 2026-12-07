@@ -67,7 +67,8 @@ export function evaluateNight(log: NightLog): Totals & { nearEnvelope: boolean; 
   if (log.night < THROWER.firstNight && log.hunters.thrower) throw Error('Throwers cannot spawn on night 1.');
   if (log.spawnedCaptains > b.lineup.captains || log.spawnedPriests > b.lineup.priests
       || log.captains > log.spawnedCaptains || log.priests > log.spawnedPriests) throw Error('Impossible boss lineup.');
-  if ((log.spawnedCaptains || log.spawnedPriests) && regular * b.maxDrop < b.target) throw Error('Boss spawned before the blood quota was possible.');
+  if ((log.spawnedCaptains || log.spawnedPriests) && (regular * b.maxDrop < b.target || log.blood < b.target))
+    throw Error('Boss spawned before the blood quota was collected.');
   const bloodBound = regular * b.maxDrop + log.captains * b.captainBlood + log.priests * b.priestBlood;
   if (log.blood > bloodBound) throw Error('Blood exceeds the claimed kills.');
   if (log.outcome === 'coffin' && (regular < b.minReg || log.blood < b.target
@@ -77,7 +78,9 @@ export function evaluateNight(log: NightLog): Totals & { nearEnvelope: boolean; 
   const score = nights * 200 * log.night + regular * 20
     + (verified ? log.hunters.thrower * 10 : 0) + log.captains * 200 + log.priests * 400 + log.blood * 5;
   if (!integer(score)) throw Error('Score exceeds safe integer precision.');
-  const envelope = b.envelope - (nights ? 0 : 200 * log.night);
+  const envelope = nights ? b.envelope : b.maxReg * (log.night < THROWER.firstNight ? 20 : 30)
+    + log.captains * 200 + log.priests * 400
+    + (b.maxReg * b.maxDrop + log.captains * b.captainBlood + log.priests * b.priestBlood) * 5;
   return { score, nights, kills: regular + log.captains + log.priests, blood: log.blood,
     nearEnvelope: score >= envelope * 0.9, exceeded: regular > b.maxReg + 1 || score > envelope + 30 + b.maxDrop * 5 };
 }

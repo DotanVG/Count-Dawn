@@ -8,7 +8,9 @@ export async function post(path: string, body: unknown): Promise<Record<string,u
     headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   let data: Record<string,unknown> = {};
   try { data = await response.json(); } catch { /* status still controls retry */ }
-  if (!response.ok) throw new ApiError(response.status, typeof data.error === 'string' ? data.error : 'Leaderboard is unavailable.');
+  if (!response.ok) throw new ApiError(response.status, typeof data?.error === 'string' ? data.error : 'Leaderboard is unavailable.');
+  if (!data || typeof data !== 'object' || (path === 'start' ? typeof data.token !== 'string' : data.ok !== true))
+    throw new ApiError(503,'The leaderboard did not acknowledge this request. Please try again.');
   return data;
 }
 export class ApiError extends Error {
@@ -23,6 +25,8 @@ const blankHunters = () => ({spike:0,pitchfork:0,torch:0,thrower:0});
 
 /** Owns one run, one night log and one serialized request chain. No global run race. */
 export class ScoreRun {
+  // Per-run proof also works when an iframe blocks third-party cookies.
+  private readonly session = [...crypto.getRandomValues(new Uint8Array(32))].map(n=>n.toString(16).padStart(2,'0')).join('');
   private token: string | null = null;
   private queue: Promise<void>;
   private problem: unknown = null;
@@ -36,7 +40,7 @@ export class ScoreRun {
 
   constructor() {
     // Constructed only at startPlaying, never menu/Play/cinematic/save time.
-    this.queue = post('start',{version:GAME_VERSION}).then(data => {
+    this.queue = post('start',{version:GAME_VERSION,session:this.session}).then(data => {
       if (typeof data.token !== 'string') throw new ApiError(503,'Leaderboard is unavailable.');
       this.token=data.token;
     }).catch(error => { this.problem=error; });
@@ -45,10 +49,10 @@ export class ScoreRun {
     this.queue=this.queue.then(async () => {
       if (this.problem || !this.token) return;
       // One retry with identical payload permits a lost acknowledgement without double credit.
-      try { await post('checkpoint',{...body,token:this.token}); }
+      try { await post('checkpoint',{...body,token:this.token,session:this.session}); }
       catch (error) {
         if (!errorResult(error).retry) throw error;
-        await post('checkpoint',{...body,token:this.token});
+        await post('checkpoint',{...body,token:this.token,session:this.session});
       }
     }).catch(error => { this.problem=error; });
   }
@@ -86,7 +90,7 @@ export class ScoreRun {
     await this.queue;
     if (this.problem || !this.token) return {...errorResult(this.problem),retry:false,
       message:`Run could not be verified: ${errorResult(this.problem).message}`};
-    try { await post('submit',{token:this.token,nickname,score});return {ok:true,message:'Saved to the leaderboard.',retry:false}; }
+    try { await post('submit',{token:this.token,session:this.session,nickname,score});return {ok:true,message:'Saved to the leaderboard.',retry:false}; }
     catch(error) {return errorResult(error);}
   }
 }

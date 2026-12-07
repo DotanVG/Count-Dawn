@@ -75,9 +75,12 @@ export function createService(db: Client, env: Environment, now: () => number = 
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({error:'Invalid body.'},400);
       const at = now();
       const cookie = /(?:^|;\s*)cd_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get('cookie') ?? '')?.[1];
+      if (body.session !== undefined && (typeof body.session !== 'string' || !/^[a-f0-9]{64}$/.test(body.session)))
+        return json({error:'Invalid browser session.'},400);
+      const browserSession = body.session as string | undefined;
       if (action === 'start') {
         if (body.version !== GAME_VERSION) return json({error:'Reload the game to update.'},400);
-        const session = cookie ?? randomBytes(32).toString('hex');
+        const session = browserSession ?? cookie ?? randomBytes(32).toString('hex');
         const result = await transaction(async tx => {
           await clean(tx,at);
           if (!await rate(tx,`start-ip:${ip}`,10,at) || !await rate(tx,`start-session:${session}`,10,at)) return null;
@@ -97,10 +100,10 @@ export function createService(db: Client, env: Environment, now: () => number = 
         // Rate counters commit even when admission is refused.
         const permitted = await rate(tx,`${action}-ip:${ip}`,action === 'submit' ? 5 : 60,at);
         const tokenRate = await rate(tx,`${action}-token:${String(body.token).slice(0,80)}`,action === 'submit' ? 5 : 30,at);
-        const sessionRate = await rate(tx,`${action}-session:${cookie ?? 'missing'}`,action === 'submit' ? 5 : 60,at);
+        const sessionRate = await rate(tx,`${action}-session:${browserSession ?? cookie ?? 'missing'}`,action === 'submit' ? 5 : 60,at);
         if (!permitted || !tokenRate || !sessionRate) return json({error:'Too many requests. Try again shortly.'},429,{'retry-after':'60'});
         let loaded;
-        try { loaded = await load(tx,body.token,cookie ?? '',at); }
+        try { loaded = await load(tx,body.token,browserSession ?? cookie ?? '',at); }
         catch (error) { if (error instanceof Rejection) return json({error:error.message},error.status); throw error; }
         const {token,state} = loaded;
         if (action === 'checkpoint') {
