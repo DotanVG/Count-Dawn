@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "noCheck": true,
+    "noEmit": false,
+    "outDir": ".tmp-api-out",
+    "rootDir": ".",
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "moduleDetection": "force",
+    "types": ["node"],
+    "esModuleInterop": true
+  },
+  "include": ["api/**/*.ts"]
+}

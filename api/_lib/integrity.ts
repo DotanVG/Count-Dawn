@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Client, Transaction } from '@libsql/client/web';
-import { createStore, weekKey, type Environment } from './store.ts';
-import { evaluateNight, emptyTotals, GAME_VERSION, type NightLog, type Totals } from '../../src/leaderboard/rules.ts';
-import { NIGHT } from '../../src/data/balance.ts';
-import { displayName, normalizeName, nicknameError } from '../../src/leaderboard/nickname.ts';
+import { createStore, weekKey, type Environment } from './store.js';
+import { evaluateNight, emptyTotals, GAME_VERSION, type NightLog, type Totals } from '../../src/leaderboard/rules.js';
+import { NIGHT } from '../../src/data/balance.js';
+import { displayName, normalizeName, nicknameError } from '../../src/leaderboard/nickname.js';
 
 const TTL = 24 * 60 * 60 * 1000;
 const MAX_ACTIVE = 10_000, MAX_RATES = 20_000;

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { database, environment } from './store.ts';
-import { createService } from './integrity.ts';
+import { database, environment } from './store.js';
+import { createService } from './integrity.js';
 
 let service: ReturnType<typeof createService> | undefined;
 export default async function handler(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {

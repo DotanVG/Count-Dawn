@@ -1,1 +1,1 @@
-export { default } from '../_lib/handler.ts';
+export { default } from '../_lib/handler.js';
