@@ -45,6 +45,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: API runtime import smoke
+        run: npm run api:runtime-smoke
+
       - name: Test
         run: npm test
 

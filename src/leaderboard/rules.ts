@@ -1,6 +1,6 @@
 import { BOSS, PRIEST, HUNTER, NIGHT, THROWER, bloodTargetForNight,
   hunterPressureForNight, bossLineupForNight, bossBloodDropletsForNight,
-  getBloodDropletRange, throwerCapForNight } from '../data/balance.ts';
+  getBloodDropletRange, throwerCapForNight } from '../data/balance.js';
 import type { RunStats } from '../types/game.ts';
 
 export const GAME_VERSION = '0.1.0-score-1.1';

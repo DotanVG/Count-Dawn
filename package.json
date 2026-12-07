@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .ts",
-    "test": "node --experimental-transform-types --test \"tests/*.test.mjs\""
+    "test": "node --experimental-transform-types --import ./scripts/register-ts-js.mjs --test \"tests/*.test.mjs\"",
+    "api:runtime-smoke": "node scripts/api-runtime-smoke.mjs"
   },
   "keywords": [
     "phaser",
@@ -24,7 +25,7 @@
   "author": "Dotan, Romi, Noam, Abed",
   "license": "MIT",
   "engines": {
-    "node": "^22.13.0 || >=24.0.0"
+    "node": ">=22.13.0 <25"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
