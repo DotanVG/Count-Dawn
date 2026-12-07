@@ -25,7 +25,7 @@
   "author": "Dotan, Romi, Noam, Abed",
   "license": "MIT",
   "engines": {
-    "node": "24.x"
+    "node": ">=22.13.0 <25"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

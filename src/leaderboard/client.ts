@@ -1,5 +1,5 @@
-import { GAME_VERSION, type Kind, type NightLog, type SpawnEvent, type Totals } from './rules.ts';
-import { nicknameError } from './nickname.ts';
+import { GAME_VERSION, type Kind, type NightLog, type SpawnEvent, type Totals } from './rules.js';
+import { nicknameError } from './nickname.js';
 
 export interface Result { ok: boolean; message: string; retry: boolean; status?: number }
 export const transientStatus = (status: number): boolean => status === 429 || status >= 500;
