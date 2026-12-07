@@ -1,0 +1,499 @@
+[
+  {
+    "viewport": "1280x720",
+    "label": "result",
+    "save": {
+      "left": 681,
+      "top": 426.46875,
+      "right": 1034,
+      "bottom": 470.46875,
+      "width": 353,
+      "height": 44
+    },
+    "card": {
+      "left": 655,
+      "top": 281.46875,
+      "right": 1060,
+      "bottom": 496.46875,
+      "width": 405,
+      "height": 215
+    },
+    "title": {
+      "left": 37.59375,
+      "top": 37.59375,
+      "right": 1242.40625,
+      "bottom": 85.59375,
+      "width": 1204.8125,
+      "height": 48
+    },
+    "score": {
+      "left": 37.59375,
+      "top": 85.59375,
+      "right": 1242.40625,
+      "bottom": 150.59375,
+      "width": 1204.8125,
+      "height": 65
+    },
+    "consent": {
+      "left": 360,
+      "top": 657.625,
+      "right": 920,
+      "bottom": 712,
+      "width": 560,
+      "height": 54.375
+    },
+    "region": {
+      "left": 12,
+      "top": 12,
+      "right": 1268,
+      "bottom": 645.625,
+      "width": 1256,
+      "height": 633.625
+    },
+    "saveHit": true,
+    "fullscreen": "none",
+    "rotate": "none"
+  },
+  {
+    "viewport": "1280x720",
+    "label": "remembered-auto-save",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "401-no-retry",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "503-retry-success",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "network-retry-success",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "400-no-retry",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "board-loading-empty-error-refresh",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "reduced-motion-spinner",
+    "pass": true
+  },
+  {
+    "viewport": "1280x720",
+    "label": "pending-menu-late-response-isolated",
+    "pass": true,
+    "delayedReceipts": 1
+  },
+  {
+    "viewport": "1280x720",
+    "label": "pending-restart-late-response-isolated",
+    "pass": true,
+    "delayedReceipts": 1
+  },
+  {
+    "viewport": "1280x720",
+    "label": "runtime",
+    "errors": [],
+    "consoleErrors": [],
+    "calls": [
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "GET /api/leaderboard?range=all",
+      "GET /api/leaderboard?range=week",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "GET /api/leaderboard?range=all",
+      "GET /api/leaderboard?range=all",
+      "GET /api/leaderboard?range=all",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit"
+    ]
+  },
+  {
+    "viewport": "390x844",
+    "label": "result",
+    "save": {
+      "left": 40,
+      "top": 274,
+      "right": 350,
+      "bottom": 318,
+      "width": 310,
+      "height": 44
+    },
+    "card": {
+      "left": 20,
+      "top": 135,
+      "right": 370,
+      "bottom": 338,
+      "width": 350,
+      "height": 203
+    },
+    "title": {
+      "left": 20,
+      "top": 20,
+      "right": 370,
+      "bottom": 46,
+      "width": 350,
+      "height": 26
+    },
+    "score": {
+      "left": 20,
+      "top": 46,
+      "right": 370,
+      "bottom": 81,
+      "width": 350,
+      "height": 35
+    },
+    "consent": {
+      "left": 8,
+      "top": 743.625,
+      "right": 382,
+      "bottom": 836,
+      "width": 374,
+      "height": 92.375
+    },
+    "region": {
+      "left": 12,
+      "top": 12,
+      "right": 378,
+      "bottom": 736.296875,
+      "width": 366,
+      "height": 724.296875
+    },
+    "saveHit": true,
+    "fullscreen": "none",
+    "rotate": "none"
+  },
+  {
+    "viewport": "390x844",
+    "label": "remembered-auto-save",
+    "pass": true
+  },
+  {
+    "viewport": "390x844",
+    "label": "401-no-retry",
+    "pass": true
+  },
+  {
+    "viewport": "390x844",
+    "label": "runtime",
+    "errors": [],
+    "consoleErrors": [],
+    "calls": [
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "GET /api/leaderboard?range=all",
+      "GET /api/leaderboard?range=week",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit"
+    ]
+  },
+  {
+    "viewport": "844x390",
+    "label": "result",
+    "save": {
+      "left": 194,
+      "top": 187,
+      "right": 650,
+      "bottom": 231,
+      "width": 456,
+      "height": 44
+    },
+    "card": {
+      "left": 182,
+      "top": 123,
+      "right": 662,
+      "bottom": 243,
+      "width": 480,
+      "height": 120
+    },
+    "title": {
+      "left": 16,
+      "top": 16,
+      "right": 828,
+      "bottom": 42,
+      "width": 812,
+      "height": 26
+    },
+    "score": {
+      "left": 16,
+      "top": 42,
+      "right": 828,
+      "bottom": 77,
+      "width": 812,
+      "height": 35
+    },
+    "consent": {
+      "left": 8,
+      "top": 279.609375,
+      "right": 308,
+      "bottom": 382,
+      "width": 300,
+      "height": 102.390625
+    },
+    "region": {
+      "left": 12,
+      "top": 12,
+      "right": 832,
+      "bottom": 267.609375,
+      "width": 820,
+      "height": 255.609375
+    },
+    "saveHit": true,
+    "fullscreen": "none",
+    "rotate": "none"
+  },
+  {
+    "viewport": "844x390",
+    "label": "remembered-auto-save",
+    "pass": true
+  },
+  {
+    "viewport": "844x390",
+    "label": "401-no-retry",
+    "pass": true
+  },
+  {
+    "viewport": "844x390",
+    "label": "actual-portrait",
+    "save": {
+      "left": 40,
+      "top": 304.890625,
+      "right": 350,
+      "bottom": 348.890625,
+      "width": 310,
+      "height": 44
+    },
+    "card": {
+      "left": 20,
+      "top": 135,
+      "right": 370,
+      "bottom": 368.890625,
+      "width": 350,
+      "height": 233.890625
+    },
+    "title": {
+      "left": 20,
+      "top": 20,
+      "right": 370,
+      "bottom": 46,
+      "width": 350,
+      "height": 26
+    },
+    "score": {
+      "left": 20,
+      "top": 46,
+      "right": 370,
+      "bottom": 81,
+      "width": 350,
+      "height": 35
+    },
+    "consent": null,
+    "region": {
+      "left": 12,
+      "top": 12,
+      "right": 378,
+      "bottom": 832,
+      "width": 366,
+      "height": 820
+    },
+    "saveHit": true,
+    "fullscreen": "none",
+    "rotate": "none"
+  },
+  {
+    "viewport": "844x390",
+    "label": "actual-landscape-return",
+    "save": {
+      "left": 194,
+      "top": 239.953125,
+      "right": 650,
+      "bottom": 283.953125,
+      "width": 456,
+      "height": 44
+    },
+    "card": {
+      "left": 182,
+      "top": 149.0625,
+      "right": 662,
+      "bottom": 295.953125,
+      "width": 480,
+      "height": 146.890625
+    },
+    "title": {
+      "left": 16,
+      "top": 16,
+      "right": 828,
+      "bottom": 42,
+      "width": 812,
+      "height": 26
+    },
+    "score": {
+      "left": 16,
+      "top": 42,
+      "right": 828,
+      "bottom": 77,
+      "width": 812,
+      "height": 35
+    },
+    "consent": null,
+    "region": {
+      "left": 12,
+      "top": 12,
+      "right": 832,
+      "bottom": 378,
+      "width": 820,
+      "height": 366
+    },
+    "saveHit": true,
+    "fullscreen": "none",
+    "rotate": "none"
+  },
+  {
+    "viewport": "844x390",
+    "label": "runtime",
+    "errors": [],
+    "consoleErrors": [],
+    "calls": [
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "GET /api/leaderboard?range=all",
+      "GET /api/leaderboard?range=week",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit"
+    ]
+  },
+  {
+    "viewport": "568x320",
+    "label": "result",
+    "save": {
+      "left": 56,
+      "top": 154,
+      "right": 512,
+      "bottom": 198,
+      "width": 456,
+      "height": 44
+    },
+    "card": {
+      "left": 44,
+      "top": 90,
+      "right": 524,
+      "bottom": 210,
+      "width": 480,
+      "height": 120
+    },
+    "title": {
+      "left": 16,
+      "top": 16,
+      "right": 552,
+      "bottom": 35,
+      "width": 536,
+      "height": 19
+    },
+    "score": {
+      "left": 16,
+      "top": 35,
+      "right": 552,
+      "bottom": 65,
+      "width": 536,
+      "height": 30
+    },
+    "consent": {
+      "left": 8,
+      "top": 209.609375,
+      "right": 308,
+      "bottom": 312,
+      "width": 300,
+      "height": 102.390625
+    },
+    "region": {
+      "left": 12,
+      "top": 12,
+      "right": 556,
+      "bottom": 197.609375,
+      "width": 544,
+      "height": 185.609375
+    },
+    "saveHit": true,
+    "fullscreen": "none",
+    "rotate": "none"
+  },
+  {
+    "viewport": "568x320",
+    "label": "consent-save-visible",
+    "pass": true
+  },
+  {
+    "viewport": "568x320",
+    "label": "remembered-auto-save",
+    "pass": true
+  },
+  {
+    "viewport": "568x320",
+    "label": "401-no-retry",
+    "pass": true
+  },
+  {
+    "viewport": "568x320",
+    "label": "runtime",
+    "errors": [],
+    "consoleErrors": [],
+    "calls": [
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "GET /api/leaderboard?range=all",
+      "GET /api/leaderboard?range=week",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit",
+      "POST /api/run/start",
+      "POST /api/run/checkpoint",
+      "POST /api/run/submit"
+    ]
+  }
+]
