@@ -162,7 +162,8 @@ export class RunDebrief {
   setArea(area: Box): void {
     const canvas = this.scene.game.canvas.getBoundingClientRect();
     const scale = canvas.width / this.scene.scale.width;
-    this.container.setPosition((area.left - canvas.left) / scale, (area.top - canvas.top) / scale).setScale(1 / scale);
+    this.container.setScale(1 / scale);
+    this.container.setPosition(this.snapWorld((area.left - canvas.left) / scale), this.snapWorld((area.top - canvas.top) / scale));
     this.width = area.right - area.left; this.height = area.bottom - area.top;
     this.compact = this.height < C.compactHeight;
     this.tight = this.compact && this.height < C.tightHeight;
@@ -210,6 +211,19 @@ export class RunDebrief {
     this.container.add(object); return object;
   }
 
+  /** Snap a container-space coordinate onto a whole world (game framebuffer) pixel. */
+  private snapWorld(v: number): number {
+    const world = this.container.scaleX || 1;
+    return Math.round(v * world) / world;
+  }
+
+  /** Compact: child scale so the bitmap-digit scale in world pixels is a whole number >= 1. */
+  private crispScale(base: number): number {
+    if (!this.compact) return base;
+    const world = this.container.scaleX || 1;
+    return Math.max(1, Math.round(base * world)) / world;
+  }
+
   private layout(): void {
     const w = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), h = this.height;
     const tiny = this.compact;
@@ -227,12 +241,17 @@ export class RunDebrief {
       lane.sprite.setX(x).setScale(this.spriteScale);
       lane.plaque.setPosition(x, Math.round(this.plaqueY)).setSize(Math.round(Math.max(32, Math.min(128, laneW - (tiny ? 8 : 16)))), tiny ? 32 : 56);
       lane.digits.container.setPosition(x, Math.round(this.plaqueY + (tiny ? 16 : 28))).setScale(tiny || this.boardOpen ? 1 : 2);
-      lane.label.setPosition(x, Math.round(this.plaqueY + (tiny ? 43 : 76))).setFontSize(this.tight ? 8 : tiny ? 10 : this.boardOpen ? 13 : 16);
+      lane.label.setPosition(x, this.snapWorld(this.plaqueY + (tiny ? 43 : 76))).setFontSize(this.tight ? 10 : tiny ? 12 : this.boardOpen ? 13 : 16);
     });
     const statY = this.tight ? 165 : h * (tiny ? 0.585 : 0.665);
     this.strip.setPosition(w / 2, statY).setSize(w - Math.max(12, margin * 2), this.tight ? 20 : tiny ? 24 : 64);
-    this.stats.forEach((stat, i) => stat.container.setPosition(w * (i + 0.5) / 4, statY - (tiny ? 0 : 9)).setScale(tiny ? 1 : 2));
-    this.statSuffix.forEach(label => label.setFontSize(this.tight ? 9 : 11));
+    this.stats.forEach((stat, i) => stat.container.setPosition(this.snapWorld(w * (i + 0.5) / 4), this.snapWorld(statY - (tiny ? 0 : 9))).setScale(this.crispScale(tiny ? 1 : 2)));
+    this.statSuffix.forEach(label => label.setFontSize(this.tight ? 10 : 12));
+    if (tiny) {
+      const res = Math.max(1, Math.round((this.container.scaleX || 1) * 2));
+      this.statSuffix.forEach(label => label.setResolution(res));
+      this.lanes.forEach(lane => lane.label.setResolution(res));
+    }
     this.statLabels.forEach((label, i) => label.setPosition(w * (i + 0.5) / 4, statY + 18).setVisible(!tiny));
     this.finalNight.setText(`Final night: ${this.summary.bloodCollected} / ${this.summary.bloodTarget} blood  ·  survived ${this.summary.timeSurvivedSeconds}s`)
       .setPosition(w / 2, h * 0.745).setFontSize(tiny ? 11 : 16);
@@ -241,7 +260,7 @@ export class RunDebrief {
     this.scoreLabel.setPosition(scoreX, this.tight ? 182 : h * (tiny ? 0.70 : 0.79)).setFontSize(this.tight ? 11 : tiny ? 14 : 20);
     const digits = this.totals.score.toLocaleString('en-US').length;
     this.scoreScale = Math.max(1, Math.min(this.tight ? 1 : tiny ? 3 : 3, Math.floor(w * (this.boardOpen ? 0.8 : 0.43) / (digits * 10 + 2))));
-    this.score.container.setPosition(this.tight ? w / 2 : scoreX, this.tight ? 199 : h * (tiny ? 0.795 : 0.845)).setScale(this.scoreScale);
+    this.score.container.setPosition(this.tight ? w / 2 : scoreX, this.tight ? 199 : h * (tiny ? 0.795 : 0.836)).setScale(this.scoreScale);
     if (this.tight) this.scoreLabel.setX(w / 2);
     this.burst.setPosition(scoreX, this.score.container.y).setScale(tiny ? 2 : 4);
     this.narrative.setPosition(this.width / 2, h * 0.70).setFontSize(tiny ? 18 : 24);
@@ -281,12 +300,12 @@ export class RunDebrief {
     const values = [this.totals.kills, this.totals.nights, this.totals.blood, this.summary.totalTimeSurvivedSeconds ?? this.summary.timeSurvivedSeconds];
     this.stats.forEach((stat, i) => {
       const n = Math.round(values[i] * easeOut((time - C.statsAtMs - i * C.statsStaggerMs) / C.statsCountMs));
-      const text = i === 3 ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}` : n.toLocaleString('en-US');
+      const text = i === 3 ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}` : this.compact ? String(n) : n.toLocaleString('en-US');
       stat.set(n, text); stat.container.setVisible(time >= C.statsAtMs);
       const suffix = this.statSuffix[i], showSuffix = this.compact && !(this.tight && i === 3) && time >= C.statsAtMs;
       const sw = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), cx = sw * (i + 0.5) / 4, group = stat.width + 5 + suffix.width;
-      stat.container.x = showSuffix ? cx - group / 2 + stat.width / 2 : cx;
-      if (showSuffix) suffix.setPosition(cx + group / 2 - suffix.width / 2, stat.container.y);
+      stat.container.x = this.snapWorld(showSuffix ? cx - group / 2 + stat.width / 2 : cx);
+      if (showSuffix) suffix.setPosition(this.snapWorld(cx + group / 2 - suffix.width / 2), this.snapWorld(stat.container.y));
       suffix.setVisible(showSuffix);
     });
     this.strip.setVisible(time >= C.statsAtMs);
