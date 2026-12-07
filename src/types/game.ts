@@ -35,6 +35,8 @@ export interface RunSummary {
   bloodTarget: number;
   /** Seconds from night start until the run ended. */
   timeSurvivedSeconds: number;
+  /** Presentation total, including completed nights; never submitted for scoring. */
+  totalTimeSurvivedSeconds?: number;
   /** Seconds left on the clock (relevant for victory). */
   timeRemainingSeconds: number;
   /** Whole-run totals for the debrief. */

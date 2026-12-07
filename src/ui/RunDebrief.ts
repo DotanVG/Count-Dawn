@@ -1,246 +1,284 @@
 import Phaser from 'phaser';
-import { BLOOD as BLOOD_BALANCE, THROWER } from '../data/balance';
-import { TEXTURES, animKey } from '../utils/assetKeys';
-import { CAPTAIN_TINT } from '../data/bossPresentation';
-import type { BossKind, HunterKind, RunStats } from '../types/game';
+import { TEXTURES } from '../utils/assetKeys';
+import { scoreStats } from '../leaderboard/rules';
+import type { Box } from '../leaderboard/layout';
+import type { RunSummary } from '../types/game';
+import { END_LANES, END_SCREEN as C, easeOut, laneTiming } from './endScreenConfig';
 
-const FONT = 'Trebuchet MS, sans-serif';
-const HEADING = '#c9a7ff';
-const VALUE = '#e8ddff';
-const MUTED = '#9d8bbf';
-const BLOOD = '#f0b7bd';
+const ASSETS = 'assets/ui/endscreen/';
+const GLYPHS = '0123456789,.x';
 
-/**
- * Row spacing inside a column, and how far the icon sits left of its label.
- * Wide enough for the boss column's character icons (scale up to 1.9 on a
- * 64px frame) to clear each other — the old 38px gap was sized for the
- * weapon icons alone and let neighbouring bosses overlap.
- */
-const ROW_H = 60;
-const ROW_1_OFFSET = 34;
-const ICON_DX = -22;
-
-/**
- * How each tally line is drawn. `anim` is played on a sprite if the animation
- * exists, otherwise the sprite just shows `frame` — the blood droplet is a
- * runtime-generated placeholder texture with no animation, so it is bobbed by a
- * tween instead (see makeIcon).
- */
-interface IconSpec {
-  texture: string;
-  anim?: string;
-  frame?: number;
-  scale: number;
-  tint?: number;
-  /** Bob it by hand, for icons with no animation of their own. */
-  float?: boolean;
-  /** A second texture to alternate with, for the torch's flame. */
-  flicker?: string;
+/** Pixo strips and native Phaser nine-slices; no replacement art. */
+export function preloadEndScreen(scene: Phaser.Scene): void {
+  for (const { kind } of END_LANES) {
+    for (const pose of ['walk', 'stand']) scene.load.spritesheet(`es-${pose}-${kind}`, `${ASSETS}${pose}_down_${kind}.png`, { frameWidth: 64, frameHeight: 64 });
+  }
+  for (const [key, file] of [['es-plaque', 'plaque_9slice.png'], ['es-plaque-zero', 'plaque_zero.png'], ['es-panel', 'panel_frame_9slice.png']]) scene.load.image(key, ASSETS + file);
+  scene.load.spritesheet('es-digits', ASSETS + 'digits_pixel.png', { frameWidth: 12, frameHeight: 17 });
+  scene.load.spritesheet('es-digits-blood', ASSETS + 'digits_pixel_blood.png', { frameWidth: 12, frameHeight: 17 });
+  scene.load.spritesheet('es-blood-burst', ASSETS + 'fx_blood_burst_6f.png', { frameWidth: 64, frameHeight: 64 });
 }
 
-const HUNTER_ICONS: Record<HunterKind, IconSpec> = {
-  // A melee kill is counted by the WEAPON, so the icon is the weapon. The props
-  // have no animation of their own, so they bob; the torch also flickers between
-  // its two flame frames, exactly as it does in the hall.
-  spike: { texture: TEXTURES.weaponSpike, scale: 0.6, float: true },
-  pitchfork: { texture: TEXTURES.weaponPitchfork, scale: 0.6, float: true },
-  torch: { texture: TEXTURES.weaponTorch1, scale: 0.6, float: true, flicker: TEXTURES.weaponTorch2 },
-  // A bulb, not the farmer who throws it — every other row here is the weapon,
-  // not the man swinging it, and the garlic deserves the same treatment. Its
-  // source art is 192px against the other props' 64px, so the scale is a third
-  // of theirs to land on the same on-screen size (matches THROWER.garlicScale).
-  thrower: { texture: TEXTURES.garlic, scale: THROWER.garlicScale, float: true },
-};
+/** Stable glyph pool: count-up doesn't allocate textures or game objects. */
+class PixelNumber {
+  readonly container: Phaser.GameObjects.Container;
+  private readonly glyphs: Phaser.GameObjects.Image[];
+  private value = '';
+  constructor(scene: Phaser.Scene, blood = false) {
+    this.container = scene.add.container();
+    this.glyphs = Array.from({ length: 24 }, () => scene.add.image(0, 0, blood ? 'es-digits-blood' : 'es-digits', 0));
+    this.container.add(this.glyphs);
+  }
+  set(value: number): void {
+    const text = Math.round(value).toLocaleString('en-US');
+    if (text === this.value) return;
+    this.value = text;
+    this.glyphs.forEach((glyph, i) => {
+      glyph.setVisible(i < text.length);
+      if (i < text.length) glyph.setFrame(GLYPHS.indexOf(text[i])).setX(Math.round((i - (text.length - 1) / 2) * 10));
+    });
+  }
+}
 
-const HUNTER_LABELS: Record<HunterKind, string> = {
-  spike: 'Spike',
-  pitchfork: 'Pitchfork',
-  torch: 'Torch',
-  thrower: 'Garlic farmers',
-};
-
-const BOSS_ICONS: Record<BossKind, IconSpec> = {
-  priest: { texture: TEXTURES.priest, anim: animKey('priest', 'idle', 'down'), scale: 1.5 },
-  captain: {
-    texture: TEXTURES.pilgrim,
-    anim: animKey('pilgrim', 'idle', 'down'),
-    scale: 1.9,
-    tint: CAPTAIN_TINT,
-  },
-  garlicCaptain: {
-    texture: TEXTURES.farmer,
-    anim: animKey('farmer', 'idle', 'down'),
-    scale: 1.9,
-    tint: CAPTAIN_TINT,
-  },
-  crossCaptain: {
-    texture: TEXTURES.huntress,
-    anim: animKey('huntress', 'idle', 'down'),
-    scale: 1.9,
-    tint: CAPTAIN_TINT,
-  },
-};
-
-const BOSS_LABELS: Record<BossKind, string> = {
-  priest: 'Priests',
-  captain: 'Pilgrim Captains',
-  garlicCaptain: 'Garlic Captains',
-  crossCaptain: 'Huntress Captains',
-};
-
-/** Listed in the order the debrief reads them out. */
-const HUNTER_ORDER: HunterKind[] = ['spike', 'pitchfork', 'torch', 'thrower'];
-const BOSS_ORDER: BossKind[] = ['priest', 'captain', 'garlicCaptain', 'crossCaptain'];
+interface Lane {
+  sprite: Phaser.GameObjects.Sprite;
+  plaque: Phaser.GameObjects.NineSlice;
+  digits: PixelNumber;
+  label: Phaser.GameObjects.Text;
+  value: number;
+  count: number;
+}
 
 /**
- * The end-of-run debrief: what the Count actually did across the whole run,
- * with the thing being counted alive next to each number rather than a bullet.
- *
- * Everything here is read-only decoration over a finished run — it owns a
- * container the caller can drop anywhere and destroy in one go.
+ * The living kill tally from 998f80a, adapted to an eight-lane parade.
+ * This owns presentation time only; the finished run supplies every number.
  */
 export class RunDebrief {
   readonly container: Phaser.GameObjects.Container;
+  readonly lanes: Lane[];
+  finished = false;
+  readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly title: Phaser.GameObjects.Text;
+  private readonly cause: Phaser.GameObjects.Text;
+  private readonly titleBacking: Phaser.GameObjects.Rectangle;
+  private readonly groups: Phaser.GameObjects.Text[];
+  private readonly rules: Phaser.GameObjects.Rectangle[];
+  private readonly strip: Phaser.GameObjects.Rectangle;
+  private readonly stats: Phaser.GameObjects.Text[];
+  private readonly statLabels: Phaser.GameObjects.Text[];
+  private readonly finalNight: Phaser.GameObjects.Text;
+  private readonly scoreLabel: Phaser.GameObjects.Text;
+  private readonly score: PixelNumber;
+  private readonly hint: Phaser.GameObjects.Text;
+  private readonly narrative: Phaser.GameObjects.Text;
+  private readonly burst: Phaser.GameObjects.Sprite;
+  private readonly totals;
+  private elapsed = 0;
+  private skippedAt: number | null = null;
+  private scoreLanded = false;
+  private width = 1280;
+  private height = 720;
+  private boardOpen = false;
+  private compact = false;
+  private tight = false;
+  private spriteScale = 3;
+  private plaqueY = 340;
+  private footY = 300;
+  private scoreScale = 5;
+  private readonly updateBound = (_time: number, delta: number) => this.update(delta);
 
-  constructor(
-    private readonly scene: Phaser.Scene,
-    x: number,
-    y: number,
-    stats: RunStats,
-  ) {
-    this.container = scene.add.container(x, y);
-
-    // Two headline numbers across the top, then the two breakdowns side by
-    // side underneath. Nights and blood are the run in one glance; the columns
-    // are for the player who wants to know what they actually killed.
-    this.headline(-170, 0, String(stats.nightsSurvived), 'Nights survived');
-    this.headline(170, 0, String(stats.bloodCollected), 'Blood drained', BLOOD);
-    this.bloodDrop(170 - 74, 2);
-
-    const hunterTotal = HUNTER_ORDER.reduce((n, k) => n + stats.hunters[k], 0);
-    const bossTotal = BOSS_ORDER.reduce((n, k) => n + stats.bosses[k], 0);
-
-    this.column(
-      -170,
-      74,
-      `Hunters drained — ${hunterTotal}`,
-      HUNTER_ORDER.map((kind) => ({
-        label: HUNTER_LABELS[kind],
-        value: stats.hunters[kind],
-        icon: HUNTER_ICONS[kind],
-      })),
-    );
-
-    this.column(
-      170,
-      74,
-      `Mini-bosses slain — ${bossTotal}`,
-      BOSS_ORDER.map((kind) => ({
-        label: BOSS_LABELS[kind],
-        value: stats.bosses[kind],
-        icon: BOSS_ICONS[kind],
-      })),
-    );
-  }
-
-  destroy(): void {
-    this.container.destroy();
-  }
-
-  private headline(x: number, y: number, value: string, label: string, color = VALUE): void {
-    this.container.add([
-      this.scene.add
-        .text(x, y, value, { fontFamily: FONT, fontSize: '40px', color, fontStyle: 'bold' })
-        .setOrigin(0.5),
-      this.scene.add
-        .text(x, y + 30, label, { fontFamily: FONT, fontSize: '15px', color: MUTED })
-        .setOrigin(0.5),
-    ]);
-  }
-
-  private column(
-    x: number,
-    y: number,
-    heading: string,
-    rows: { label: string; value: number; icon: IconSpec }[],
-  ): void {
-    this.container.add(
-      this.scene.add
-        .text(x, y, heading, { fontFamily: FONT, fontSize: '17px', color: HEADING, fontStyle: 'bold' })
-        .setOrigin(0.5),
-    );
-
-    rows.forEach((row, i) => {
-      const rowY = y + ROW_1_OFFSET + i * ROW_H;
-      // Zeroes are kept rather than hidden: a column that changes shape between
-      // runs is harder to read at a glance than one with a 0 in it, and seeing
-      // "Priests 0" is itself information about how far you got.
-      const dim = row.value === 0;
-      this.container.add([
-        this.makeIcon(x - 96 + ICON_DX, rowY, row.icon, dim),
-        this.scene.add
-          .text(x - 78, rowY, row.label, {
-            fontFamily: FONT,
-            fontSize: '16px',
-            color: dim ? '#5f5480' : MUTED,
-          })
-          .setOrigin(0, 0.5),
-        this.scene.add
-          .text(x + 96, rowY, String(row.value), {
-            fontFamily: FONT,
-            fontSize: '18px',
-            color: dim ? '#5f5480' : VALUE,
-            fontStyle: 'bold',
-          })
-          .setOrigin(1, 0.5),
-      ]);
+  constructor(private readonly scene: Phaser.Scene, private readonly summary: RunSummary, private readonly onReady: () => void) {
+    this.totals = scoreStats(summary.stats);
+    scene.cameras.main.setBackgroundColor('#362f43');
+    scene.add.image(640, 360, TEXTURES.roomBg).setDisplaySize(1280, 720);
+    scene.add.rectangle(640, 360, 1280, 720, 0x0d0716, 0.55);
+    const shade = scene.add.graphics();
+    for (let i = 0; i < 32; i++) {
+      shade.lineStyle(4, 0x0d0716, 0.55 * (1 - i / 32) ** 2);
+      shade.strokeRect(i * 4, i * 4, 1280 - i * 8, 720 - i * 8);
+    }
+    for (const { kind } of END_LANES) {
+      for (const [pose, frames, fps] of [['walk', 4, C.walkFps], ['stand', 2, C.standFps]] as const) {
+        const key = `es-${pose}-${kind}`;
+        if (!scene.anims.exists(key)) scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, { start: 0, end: frames - 1 }), frameRate: fps, repeat: -1 });
+      }
+    }
+    if (!scene.anims.exists('es-burst')) scene.anims.create({ key: 'es-burst', frames: scene.anims.generateFrameNumbers('es-blood-burst', { start: 0, end: 5 }), frameRate: C.burstFps, repeat: 0 });
+    this.container = scene.add.container();
+    this.titleBacking = scene.add.rectangle(0, 0, 100, 100, 0x0d0716, 0.88);
+    this.container.add(this.titleBacking);
+    this.title = this.text('DAWN CLAIMS YOU', 48, C.colors.heading, true);
+    this.cause = this.text(summary.cause === 'dawn' ? 'The sun found you outside your coffin.' : 'The hunters bled you dry.', 20);
+    this.rules = [0, 1].map(() => scene.add.rectangle(0, 0, 100, 1, 0x9d8bbf, 0.5));
+    this.container.add(this.rules);
+    this.groups = [this.text('Hunters drained', 18, C.colors.heading), this.text('Mini-bosses slain', 18, C.colors.heading)];
+    this.lanes = END_LANES.map(({ kind, label, group }) => {
+      const value = group === 'hunters' ? summary.stats.hunters[kind] : summary.stats.bosses[kind];
+      const sprite = scene.add.sprite(0, 0, `es-stand-${kind}`).setOrigin(0.5, 60 / 64).setAlpha(value ? 1 : 0.35);
+      const plaque = scene.add.nineslice(0, 0, value ? 'es-plaque' : 'es-plaque-zero', undefined, 128, 56, 16, 16, 16, 16).setOrigin(0.5, 0);
+      const digits = new PixelNumber(scene); digits.set(0); digits.container.setAlpha(value ? 1 : 0.35);
+      const name = this.text(label, 16, value ? C.colors.muted : '#655873').setBackgroundColor('#0d0716').setPadding(2);
+      this.container.add([sprite, plaque, digits.container]);
+      this.container.bringToTop(name);
+      return { sprite, plaque, digits, label: name, value, count: 0 };
     });
+    this.strip = scene.add.rectangle(0, 0, 100, 64, 0x0d0716, 0.88); this.container.add(this.strip);
+    this.stats = Array.from({ length: 4 }, () => this.text('0', 28, C.colors.value, true));
+    this.statLabels = ['Total kills', 'Nights survived', 'Blood drained', 'Time survived'].map(label => this.text(label, 16, C.colors.muted));
+    this.finalNight = this.text('', 16, C.colors.muted).setBackgroundColor('#0d0716').setPadding(4, 2);
+    this.scoreLabel = this.text('Final score', 20, C.colors.heading, true);
+    this.score = new PixelNumber(scene, true); this.container.add(this.score.container); this.score.set(0);
+    this.hint = this.text('Tap, click or press Space to reveal your reckoning', 16, C.colors.muted);
+    this.narrative = this.text('The night takes its toll.', 24, C.colors.heading, true);
+    this.burst = scene.add.sprite(0, 0, 'es-blood-burst').setVisible(false); this.container.add(this.burst);
+    this.burst.on('animationcomplete', () => this.burst.setVisible(false));
+    scene.events.on('update', this.updateBound);
+    scene.events.once('shutdown', () => scene.events.off('update', this.updateBound));
+    this.layout();
+    this.paint();
   }
 
-  private makeIcon(x: number, y: number, spec: IconSpec, dim: boolean): Phaser.GameObjects.GameObject {
-    // A texture that somehow is not loaded would draw Phaser's bright green
-    // missing-texture box, which is far worse on a results screen than simply
-    // having no icon. The row's label and number carry it on their own.
-    if (!this.scene.textures.exists(spec.texture)) {
-      return this.scene.add.zone(x, y, 1, 1);
-    }
-
-    const sprite = this.scene.add
-      .sprite(x, y, spec.texture, spec.frame ?? 0)
-      .setScale(spec.scale)
-      .setAlpha(dim ? 0.3 : 1);
-    if (spec.tint !== undefined) sprite.setTint(spec.tint);
-
-    // A tally of things that are dead still reads better alive — but only the
-    // rows that scored. A row of zero keeps its icon still, greyed out.
-    if (!dim && spec.anim && this.scene.anims.exists(spec.anim)) {
-      sprite.play(spec.anim);
-    }
-    if (!dim && spec.float) {
-      this.scene.tweens.add({
-        targets: sprite,
-        y: y - 5,
-        duration: 900,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    }
-    if (!dim && spec.flicker) {
-      const frames = [spec.texture, spec.flicker];
-      let i = 0;
-      const timer = this.scene.time.addEvent({
-        delay: 110,
-        loop: true,
-        callback: () => sprite.setTexture(frames[++i % frames.length]),
-      });
-      sprite.once(Phaser.GameObjects.Events.DESTROY, () => timer.remove());
-    }
-    return sprite;
+  /** CSS-pixel region shared with DOM, excluding letterbox and consent. */
+  setArea(area: Box): void {
+    const canvas = this.scene.game.canvas.getBoundingClientRect();
+    const scale = canvas.width / this.scene.scale.width;
+    this.container.setPosition((area.left - canvas.left) / scale, (area.top - canvas.top) / scale).setScale(1 / scale);
+    this.width = area.right - area.left; this.height = area.bottom - area.top;
+    this.compact = this.height < C.compactHeight;
+    this.tight = this.compact && this.height < C.tightHeight;
+    this.layout(); this.paint();
   }
 
-  /** The blood droplet beside the headline, bobbing the way a bloodlet does. */
-  private bloodDrop(x: number, y: number): void {
-    this.container.add(this.makeIcon(x, y, { texture: TEXTURES.blood, scale: 2.2 * BLOOD_BALANCE.dropletScale, float: true }, false));
+  setBoard(open: boolean): void {
+    if (!this.scene.scene.isActive()) return;
+    this.boardOpen = open; this.layout(); this.paint();
+  }
+
+  refreshFont(): void {
+    for (const child of this.container.list) if (child instanceof Phaser.GameObjects.Text) child.updateText();
+  }
+
+  beginExit(): void {
+    this.scene.events.off('update', this.updateBound);
+    this.burst.stop().setVisible(false);
+    this.scene.cameras.main.resetFX();
+  }
+
+  snapshot() {
+    return {
+      finished: this.finished, reducedMotion: this.reducedMotion, elapsed: this.elapsed,
+      counts: this.lanes.map(lane => lane.count), values: this.lanes.map(lane => lane.value),
+      score: this.totals.score, canRestart: this.canRestart,
+    };
+  }
+
+  get canRestart(): boolean {
+    return this.finished && (this.skippedAt === null || this.elapsed - this.skippedAt >= C.skipRestartGuardMs);
+  }
+
+  skip(): void {
+    if (this.finished || this.skippedAt !== null) return;
+    this.skippedAt = this.elapsed;
+    this.burst.stop().setVisible(false);
+    this.scene.cameras.main.resetFX();
+    // No deferred lane tween or timer can overwrite the settled values.
+    this.paint();
+  }
+
+  private text(value: string, size: number, color: string = C.colors.value, bold = false): Phaser.GameObjects.Text {
+    const object = this.scene.add.text(0, 0, value, { fontFamily: C.font, fontSize: size, color, fontStyle: bold ? 'bold' : '', align: 'center' }).setOrigin(0.5);
+    this.container.add(object); return object;
+  }
+
+  private layout(): void {
+    const w = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), h = this.height;
+    const tiny = this.compact;
+    this.title.setPosition(this.width / 2, this.tight ? 16 : tiny ? 22 : 48).setFontSize(this.tight ? 24 : tiny ? 30 : 48);
+    this.cause.setPosition(this.width / 2, this.tight ? 36 : tiny ? 47 : 84).setFontSize(this.tight ? 11 : tiny ? 13 : 20);
+    this.titleBacking.setPosition(this.width / 2, this.tight ? 25 : tiny ? 33 : 62).setSize(Math.min(this.width, tiny ? 420 : 680), this.tight ? 48 : tiny ? 58 : 92);
+    const margin = this.tight ? 0 : tiny ? 6 : 40;
+    const groupY = this.tight ? 53 : h * (tiny ? 0.205 : 0.21), laneW = (w - margin * 2) / 8;
+    this.groups.forEach((group, i) => group.setPosition(margin + laneW * (i === 0 ? 2.5 : 6.5), groupY).setFontSize(this.tight ? 10 : tiny ? 12 : 18));
+    this.rules.forEach((rule, i) => rule.setPosition(margin + laneW * (i === 0 ? 2.5 : 6.5), groupY + (tiny ? 12 : 20)).setSize(laneW * (i === 0 ? 5 : 3) - 18, 1));
+    this.spriteScale = tiny ? 1 : this.boardOpen ? 2 : 3;
+    this.footY = this.tight ? 98 : h * (tiny ? 0.37 : 0.435); this.plaqueY = this.tight ? 100 : h * (tiny ? 0.395 : 0.475);
+    this.lanes.forEach((lane, i) => {
+      const x = Math.round(margin + laneW * (i + 0.5));
+      lane.sprite.setX(x).setScale(this.spriteScale);
+      lane.plaque.setPosition(x, Math.round(this.plaqueY)).setSize(Math.round(Math.max(32, Math.min(128, laneW - (tiny ? 8 : 16)))), tiny ? 32 : 56);
+      lane.digits.container.setPosition(x, Math.round(this.plaqueY + (tiny ? 16 : 28))).setScale(tiny || this.boardOpen ? 1 : 2);
+      lane.label.setPosition(x, Math.round(this.plaqueY + (tiny ? 43 : 76))).setFontSize(this.tight ? 8 : tiny ? 10 : this.boardOpen ? 13 : 16);
+    });
+    const statY = this.tight ? 165 : h * (tiny ? 0.585 : 0.665);
+    this.strip.setPosition(w / 2, statY).setSize(w - Math.max(12, margin * 2), this.tight ? 20 : tiny ? 24 : 64);
+    this.stats.forEach((stat, i) => stat.setPosition(w * (i + 0.5) / 4, statY - (tiny ? 0 : 9)).setFontSize(this.tight ? 10 : tiny ? 14 : 28));
+    this.statLabels.forEach((label, i) => label.setPosition(w * (i + 0.5) / 4, statY + 18).setVisible(!tiny));
+    this.finalNight.setText(`Final night: ${this.summary.bloodCollected} / ${this.summary.bloodTarget} blood  ·  survived ${this.summary.timeSurvivedSeconds}s`)
+      .setPosition(w / 2, h * 0.745).setFontSize(tiny ? 11 : 16);
+    if (tiny) this.finalNight.setPosition(w * 0.23, h * 0.655).setText(`Final night: ${this.summary.bloodCollected}/${this.summary.bloodTarget} blood · ${this.summary.timeSurvivedSeconds}s`);
+    const scoreX = this.boardOpen && !tiny ? w / 2 : w * 0.27;
+    this.scoreLabel.setPosition(scoreX, this.tight ? 182 : h * (tiny ? 0.70 : 0.79)).setFontSize(this.tight ? 11 : tiny ? 14 : 20);
+    const digits = this.totals.score.toLocaleString('en-US').length;
+    this.scoreScale = Math.max(1, Math.min(this.tight ? 1 : tiny ? 3 : 4, Math.floor(w * (this.boardOpen ? 0.8 : 0.43) / (digits * 10 + 2))));
+    this.score.container.setPosition(this.tight ? w / 2 : scoreX, this.tight ? 199 : h * (tiny ? 0.795 : 0.865)).setScale(this.scoreScale);
+    if (this.tight) this.scoreLabel.setX(w / 2);
+    this.burst.setPosition(scoreX, this.score.container.y).setScale(tiny ? 2 : 4);
+    this.narrative.setPosition(this.width / 2, h * 0.70).setFontSize(tiny ? 18 : 24);
+    this.hint.setPosition(this.width / 2, h - (tiny ? 58 : 66)).setFontSize(tiny ? 12 : 16).setBackgroundColor('#0d0716').setPadding(3, 2);
+  }
+
+  private update(delta: number): void {
+    this.elapsed += delta;
+    if (this.finished) return;
+    this.paint();
+    const settled = this.skippedAt !== null && this.elapsed - this.skippedAt >= C.skipSettleMs;
+    if (!this.finished && (this.reducedMotion || settled || this.elapsed >= C.saveAtMs)) {
+      this.finished = true; this.paint(); this.onReady();
+    }
+  }
+
+  private paint(): void {
+    const instant = this.reducedMotion || this.skippedAt !== null || this.finished;
+    const time = instant ? C.saveAtMs : this.elapsed;
+    const entrance = instant ? 1 : easeOut(time / C.titleEnterMs);
+    const rise = (1 - entrance) * C.titleRisePixels;
+    this.title.setAlpha(entrance).setY((this.tight ? 16 : this.compact ? 22 : 48) + rise);
+    this.cause.setAlpha(entrance).setY((this.tight ? 36 : this.compact ? 47 : 84) + rise);
+    this.lanes.forEach((lane, i) => {
+      const timing = laneTiming(i, lane.value);
+      const progress = Phaser.Math.Clamp((time - timing.start) / C.travelMs, 0, 1);
+      const travel = progress * progress * (3 - 2 * progress);
+      lane.sprite.setY(Math.round(this.footY - (1 - travel) * (this.compact ? 32 : 80)));
+      const walking = !instant && lane.value > 0 && time >= timing.start && time < timing.land;
+      const anim = `es-${walking ? 'walk' : 'stand'}-${END_LANES[i].kind}`;
+      if (lane.value > 0 && lane.sprite.anims.currentAnim?.key !== anim) lane.sprite.play(anim);
+      lane.count = Math.round(lane.value * easeOut((time - timing.land) / (timing.end - timing.land))); lane.digits.set(lane.count);
+      const age = time - timing.land;
+      const punch = !instant && lane.value > 0 && age >= 0 && age < C.punchMs ? 1 + C.punchAmount * Math.sin(Math.PI * age / C.punchMs) : 1;
+      lane.digits.container.setScale((this.compact || this.boardOpen ? 1 : 2) * punch);
+    });
+    const values = [this.totals.kills, this.totals.nights, this.totals.blood, this.summary.totalTimeSurvivedSeconds ?? this.summary.timeSurvivedSeconds];
+    this.stats.forEach((stat, i) => {
+      const n = Math.round(values[i] * easeOut((time - C.statsAtMs - i * C.statsStaggerMs) / C.statsCountMs));
+      const text = i === 3 ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}` : n.toLocaleString('en-US');
+      stat.setText(this.compact ? `${text}${this.tight && i === 3 ? '' : ` ${['kills', 'nights', 'blood', 'survived'][i]}`}` : text).setVisible(time >= C.statsAtMs);
+    });
+    this.strip.setVisible(time >= C.statsAtMs);
+    this.statLabels.forEach(label => label.setVisible(!this.compact && time >= C.statsAtMs));
+    this.finalNight.setVisible(!this.tight && time >= C.statsAtMs);
+    this.score.set(this.totals.score * easeOut((time - C.scoreAtMs) / C.scoreCountMs));
+    this.score.container.setVisible(time >= C.scoreAtMs); this.scoreLabel.setVisible(time >= C.scoreAtMs); this.hint.setVisible(time < C.scoreAtMs);
+    this.narrative.setVisible(time < C.statsAtMs);
+    if (!this.scoreLanded && time >= C.scoreAtMs + C.scoreCountMs) {
+      this.scoreLanded = true;
+      if (!instant && this.totals.score > 0) {
+        this.burst.setVisible(true).play('es-burst');
+        this.scene.cameras.main.flash(C.punchMs, 255, 255, 255, false);
+        this.scene.cameras.main.shake(C.shakeMs, C.shakePixels / 1280, false);
+      }
+    }
+    const age = time - C.scoreAtMs - C.scoreCountMs;
+    const punch = !instant && age >= 0 && age < C.punchMs ? 1 + C.punchAmount * Math.sin(Math.PI * age / C.punchMs) : 1;
+    this.score.container.setScale(this.scoreScale * punch);
   }
 }

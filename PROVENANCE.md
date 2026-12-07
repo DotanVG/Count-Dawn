@@ -64,3 +64,19 @@ need it. Phase 0 creates no package and performs no automatic synchronization.
 together in these three repos on 2026-10-30. Initial SHAs are recorded by the
 corresponding `shraga/reuse-phase0` PRs (there is no earlier source commit).
 Maintain equivalent tool copies through reviewed sibling PRs and hash comparisons.
+
+## End-screen art and presentation (2026-12-07)
+
+The end-screen integrates Pixo's supplied v2 pack in
+`public/assets/ui/endscreen/`. Its `PROVENANCE.md`, `manifest.json`, `AUDIT.md`
+and `INTEGRATION.md` retain the per-asset inventory and Romi source attribution.
+Pixo reports scripted pixel work, not AI-generated pixels. Pixelify Sans is
+redistributed unmodified with `fonts/PixelifySans-OFL.txt` (SIL OFL 1.1).
+
+The existing Count-Dawn debrief design from this repository's
+`998f80a725626ca703103e47e9ed8a8b31ca6101:src/ui/RunDebrief.ts` was adapted to
+the current eight enemy types and supplied walk/stand strips. Native Phaser
+NineSlice, sprite animation and CSS border-image are used without new packages.
+The existing SaveState and score calculation are reused. No sibling source,
+configuration or security logic was copied. Layout reference stills and QA
+artifacts remain outside the repository.

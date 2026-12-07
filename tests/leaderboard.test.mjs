@@ -288,7 +288,7 @@ test('consent-safe regions and Phaser post-fit resize source',()=>{
   assert.deepEqual(consentRegion(568,320,{left:8,right:300,top:130,bottom:312}),{left:312,top:12,right:556,bottom:308});
   const portrait=consentRegion(390,844,{left:12,right:378,top:690,bottom:832});assert.equal(portrait.bottom,678);
   const source=readFileSync(new URL('../src/leaderboard/panel.ts',import.meta.url),'utf8');
-  assert.match(source,/scene\.scale\.on\('resize',afterFit\)/);assert.doesNotMatch(source,/window\.addEventListener\('resize'/);
+  assert.match(source,/scene\.scale\.on\('resize',\s*afterFit\)/);assert.doesNotMatch(source,/window\.addEventListener\('resize'/);
 });
 test('run client gets token only at construction; old queues keep their own run data',async t=>{
   const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original;});const requests=[];
