@@ -1,6 +1,9 @@
 # Deployment
 
-`npm run build` produces a fully static site in `dist/` (relative asset paths, no backend). That folder is the deployable artifact everywhere.
+`npm run build` produces the static game in `dist/` with relative asset paths.
+Vercel also bundles the separate `api/` functions for online scores. See
+[leaderboard.md](leaderboard.md) for the existing Turso env names, migration,
+retention and validation. Static-only hosts run gameplay without the online API.
 
 ## Vercel
 

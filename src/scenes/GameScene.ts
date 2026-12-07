@@ -1,3 +1,5 @@
+import { ScoreRun } from '../leaderboard/client';
+import { mountMenuBoard } from '../leaderboard/panel';
 import Phaser from 'phaser';
 import {
   BAT,
@@ -168,6 +170,8 @@ export class GameScene extends Phaser.Scene {
    */
   private pendingBosses = new PendingBossLineup();
   private hunters!: Phaser.Physics.Arcade.Group;
+  private scoreRun: ScoreRun | null = null;
+  private closeMenuBoard: (() => void) | null = null;
   private pickups!: Phaser.Physics.Arcade.Group;
   private garlics!: Phaser.Physics.Arcade.Group;
   /** The huntress Captain's thrown crosses, in flight. */
@@ -241,6 +245,7 @@ export class GameScene extends Phaser.Scene {
     this.isTouch = isTouchDevice();
     this.night = 1;
     this.runStats = emptyRunStats();
+    this.scoreRun = null;
     this.wrath = 0;
     this.ultimateActive = false;
     this.recentKillTimes = [];
@@ -478,6 +483,7 @@ export class GameScene extends Phaser.Scene {
   // ── Menu & intro ────────────────────────────────────────────────────────
 
   private buildMenu(): void {
+    this.closeMenuBoard = mountMenuBoard(this);
     // Main menu owns a visible vampire cursor even when reached directly from
     // a cutscene pause/quit path.
     setVampireCursorVisible(true);
@@ -593,6 +599,8 @@ export class GameScene extends Phaser.Scene {
   private startIntro(): void {
     if (this.phase !== 'menu') return;
     this.phase = 'intro';
+    this.closeMenuBoard?.();
+    this.closeMenuBoard = null;
     setConsentMenuLinks(false);
     this.audio.exitMenuMode();
     // The cold open and the coffin flight are watched, not played — teeth
@@ -1412,6 +1420,7 @@ export class GameScene extends Phaser.Scene {
 
   /** First-ever round start (from the menu): builds the HUD/touch UI that persist for the whole scene. */
   private startPlaying(): void {
+    this.scoreRun = new ScoreRun();
     this.destroyIntroControls();
     this.inputController.discardBufferedActions();
     this.phase = 'playing';
@@ -1458,6 +1467,7 @@ export class GameScene extends Phaser.Scene {
 
   /** (Re)creates the per-round simulation: flow, countdown, spawner. Reused every night. */
   private beginRoundSystems(): void {
+    this.scoreRun?.startNight(this.night);
     this.captains.clear();
     this.pendingBosses.reset();
     // The Player and Coffin entities persist across rounds (unlike flow and
@@ -1513,6 +1523,7 @@ export class GameScene extends Phaser.Scene {
     const hunter = this.canSpawnThrower()
       ? this.createThrower(spawnX, spawnY)
       : this.createMeleeHunter(spawnX, spawnY);
+    this.scoreRun?.spawn(hunter, this.hunterKindOf(hunter));
     hunter.beginEntrance(arrivalX, arrivalY, thresholdX, thresholdY);
     hunter.onStrikeHit = () => {
       if (this.phase === 'playing') this.player.takeDamage(hunter.contactDamage);
@@ -1768,6 +1779,7 @@ export class GameScene extends Phaser.Scene {
           // The run-long total, which keeps climbing past each night's quota
           // and across the coffin — unlike flow.currentBlood, which resets.
           this.runStats.bloodCollected += pickup.amount;
+          this.scoreRun?.collect(pickup.amount);
           // Noam's slurp, on arrival rather than on the swing: the Count is
           // heard drinking exactly as the meter takes the blood in. One per
           // bloodlet, so a five-droplet kill is five drinks.
@@ -2322,6 +2334,7 @@ export class GameScene extends Phaser.Scene {
       const isPriest = index < lineup.priests;
       this.spawner?.spawnEntrance((sx, sy, ax, ay, tx, ty) => {
         const captain: Captain = isPriest ? this.createPriest(sx, sy) : this.createCaptain(sx, sy);
+        this.scoreRun?.bossSpawn(isPriest);
         captain.beginEntrance(ax, ay, tx, ty);
         captain.onEntranceArrived = () => captain.playEntrance();
         captain.onStrikeHit = () => {
@@ -2400,6 +2413,7 @@ export class GameScene extends Phaser.Scene {
 
     if (isBoss) {
       this.runStats.bosses[this.bossKindOf(hunter)]++;
+      this.scoreRun?.bossKill(hunter instanceof Priest);
       this.captains.delete(hunter);
       if (this.pendingBosses.defeat()) this.flow.notifyBossDefeated();
       // A mini-boss only ever dies once the blood meter is already full (see
@@ -2415,6 +2429,7 @@ export class GameScene extends Phaser.Scene {
       // Counted where he DIES rather than where his blood lands, so a hunter
       // killed on the last tick of a night still shows up on the tally.
       this.runStats.hunters[this.hunterKindOf(hunter)]++;
+      this.scoreRun?.kill(hunter, this.hunterKindOf(hunter));
       this.scatterBloodlets(hunter.x, hunter.y, this.night);
       this.audio.playSfx(AUDIO.hunterDeath);
     }
@@ -2556,6 +2571,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onGameEnded(cause: EndCause): void {
+    this.scoreRun?.endNight(cause === 'victory' ? 'coffin' : cause);
     this.spawner?.stop();
     this.physics.pause();
 
@@ -2595,7 +2611,8 @@ export class GameScene extends Phaser.Scene {
       bloodTarget: this.flow.bloodTarget,
       timeSurvivedSeconds: Math.round(this.countdown?.elapsedSeconds ?? 0),
       timeRemainingSeconds: this.countdown?.remainingSeconds ?? 0,
-      stats: { ...this.runStats },
+      stats: { ...this.runStats, hunters: { ...this.runStats.hunters }, bosses: { ...this.runStats.bosses } },
+      scoreRun: this.scoreRun,
     };
   }
 

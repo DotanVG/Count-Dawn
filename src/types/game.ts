@@ -1,3 +1,4 @@
+import type { ScoreRun } from '../leaderboard/client';
 /** Why the run ended. */
 export type EndCause = 'victory' | 'dawn' | 'death';
 
@@ -28,6 +29,7 @@ export interface RunStats {
 /** Summary passed to the GameOver / Victory scenes. */
 export interface RunSummary {
   cause: EndCause;
+  scoreRun?: ScoreRun | null;
   /** Blood on THIS night's meter, against this night's quota. */
   bloodCollected: number;
   bloodTarget: number;

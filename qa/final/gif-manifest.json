@@ -1,0 +1,154 @@
+[
+  {
+    "path": "1280x720-save-success.gif",
+    "viewport": "1280x720",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 1070932,
+    "sha256": "39602a158c96f159a4f7a3fda25d0010695abaf6a0dc69c55ad3a7a2ea6c243d"
+  },
+  {
+    "path": "1280x720-save-failure.gif",
+    "viewport": "1280x720",
+    "frames": 3,
+    "durations_ms": [
+      900,
+      900,
+      1600
+    ],
+    "bytes": 581280,
+    "sha256": "d925904e1ca818a165b101a115b83b36b62e148cfa653e21b6e44ee6cece2ec3"
+  },
+  {
+    "path": "1280x720-leaderboard.gif",
+    "viewport": "1280x720",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 444732,
+    "sha256": "ef4bc9c0148aef61d1b23d1e3672d63b0f23b2682434ca9627bc7c760c561b8b"
+  },
+  {
+    "path": "390x844-save-success.gif",
+    "viewport": "390x844",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 297303,
+    "sha256": "ee6ed52357957512eb7195ad781bed4fe3fd58717be27df61e1b471c3f55469c"
+  },
+  {
+    "path": "390x844-save-failure.gif",
+    "viewport": "390x844",
+    "frames": 3,
+    "durations_ms": [
+      900,
+      900,
+      1600
+    ],
+    "bytes": 285028,
+    "sha256": "b94b44985e7a920271c80142ae2efc3d85a2ff513d664ef4755830e83f923325"
+  },
+  {
+    "path": "390x844-leaderboard.gif",
+    "viewport": "390x844",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 188679,
+    "sha256": "f485624a1f77b0116282f6a10aece1e0badb3345da798b306f719ecbc2c6b6cd"
+  },
+  {
+    "path": "844x390-save-success.gif",
+    "viewport": "844x390",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 467269,
+    "sha256": "5fdb620ad96b60458c1f6f824799c7ee1bcb7f71389c18be25a0a2896a79f7f6"
+  },
+  {
+    "path": "844x390-save-failure.gif",
+    "viewport": "844x390",
+    "frames": 3,
+    "durations_ms": [
+      900,
+      900,
+      1600
+    ],
+    "bytes": 294114,
+    "sha256": "4c93fc2881320c63392ea936d5ec9295545fd8b3c258a1388c4613faa4d838c0"
+  },
+  {
+    "path": "844x390-leaderboard.gif",
+    "viewport": "844x390",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 106738,
+    "sha256": "e225a33043ab15a33a633095e7f121d95ecb0dcfd02763b14060e5791a64965e"
+  },
+  {
+    "path": "568x320-save-success.gif",
+    "viewport": "568x320",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 272104,
+    "sha256": "86986ff26ecde385ffabf7fd707fd45639e785bdbe07a180ed9f8d416b6a07a8"
+  },
+  {
+    "path": "568x320-save-failure.gif",
+    "viewport": "568x320",
+    "frames": 3,
+    "durations_ms": [
+      900,
+      900,
+      1600
+    ],
+    "bytes": 157625,
+    "sha256": "19101dd7f5c13348eda53825cb2d85f308b4b440c1a5270aeb234d81cb9b972a"
+  },
+  {
+    "path": "568x320-leaderboard.gif",
+    "viewport": "568x320",
+    "frames": 4,
+    "durations_ms": [
+      900,
+      900,
+      900,
+      1600
+    ],
+    "bytes": 64239,
+    "sha256": "090994477fdc9a847c9aa27dd0e8c6a4e849a05e28dae64d110746e834f7e327"
+  }
+]
