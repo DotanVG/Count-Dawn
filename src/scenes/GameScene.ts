@@ -195,6 +195,7 @@ export class GameScene extends Phaser.Scene {
    * them, which is the whole point of "since the very beginning".
    */
   private runStats: RunStats = emptyRunStats();
+  private completedNightSeconds = 0;
   /** Drives the cold open's scripted clock; see systems/coldOpen.ts. */
   private coldOpenClock: Phaser.Time.TimerEvent | null = null;
   /**
@@ -245,6 +246,7 @@ export class GameScene extends Phaser.Scene {
     this.isTouch = isTouchDevice();
     this.night = 1;
     this.runStats = emptyRunStats();
+    this.completedNightSeconds = 0;
     this.scoreRun = null;
     this.wrath = 0;
     this.ultimateActive = false;
@@ -2610,6 +2612,7 @@ export class GameScene extends Phaser.Scene {
       bloodCollected: this.flow.currentBlood,
       bloodTarget: this.flow.bloodTarget,
       timeSurvivedSeconds: Math.round(this.countdown?.elapsedSeconds ?? 0),
+      totalTimeSurvivedSeconds: Math.round(this.completedNightSeconds + (this.countdown?.elapsedSeconds ?? 0)),
       timeRemainingSeconds: this.countdown?.remainingSeconds ?? 0,
       stats: { ...this.runStats, hunters: { ...this.runStats.hunters }, bosses: { ...this.runStats.bosses } },
       scoreRun: this.scoreRun,
@@ -2758,6 +2761,7 @@ export class GameScene extends Phaser.Scene {
         // survived. Credited here rather than on the next night starting, so a
         // run that ends during the transition still gets the night it earned.
         this.runStats.nightsSurvived++;
+        this.completedNightSeconds += this.countdown?.elapsedSeconds ?? 0;
         // The moon that rises at the end of this day belongs to the coming night.
         this.night++;
         this.playDayCycle(2600, () => {
