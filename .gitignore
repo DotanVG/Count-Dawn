@@ -47,3 +47,10 @@ coverage/
 # Playtest checklist — kept local, deliberately not shipped or deployed.
 docs/QA_CHECKLIST.md
 docs/qa_checklist_phase2.md
+
+# QA screenshots and GIFs stay in the local run folder, not the repo.
+# See qa/final/README.md for the path.
+qa/final/**/*.png
+qa/final/**/*.gif
+qa/final/**/*.webm
+qa/final/**/*.mp4

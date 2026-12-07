@@ -7,6 +7,12 @@ Captured on 2026-12-07 from application HEAD
 the harness, evidence and documentation. It changes no game, API, dependency,
 deployment, BloodPickup or glow source.
 
+Screenshots and GIFs are not stored in the repo. The 51 PNGs and 12 GIFs live at:
+
+`C:\Users\dotan\terminals\local-agents\mario-cd-r3\qa-artifacts\`
+
+under the original relative paths (`qa/final/*.gif` and `qa/final/frames/**/*.png`).
+
 The harness launches headless Chromium, serves the local production build at
 `http://127.0.0.1:4187`, and mocks every `/api/**` request. It exposes the game
 object only by intercepting the served bundle response. Controlled stats are
@@ -45,7 +51,7 @@ nickname does not execute. All sizes pass remembered auto-save and 401/no-Retry.
 | 568x320 | 12 | Full consent banner: Save bottom 198px < consent top 209.609375px; 44px control remains hit-testable |
 
 `final-results.json` contains 26 passing evidence records, with no page errors
-or unexpected console errors. There are 51 successful PNGs under `frames/`.
+or unexpected console errors. There are 51 successful PNGs under `qa/final/frames/` in that artifacts folder.
 
 ## GIF index
 
@@ -55,12 +61,16 @@ cover the consent banner or other controls. Each GIF was reopened and all
 frames decoded; `gif-manifest.json` records sizes, frame counts, durations and
 SHA-256 hashes.
 
+The GIFs themselves live in the run folder, not in this repository:
+
+`C:\Users\dotan\terminals\local-agents\mario-cd-r3\qa-artifacts\qa\final\`
+
 | Viewport | Submit success | Permanent failure | Leaderboard |
 | --- | --- | --- | --- |
-| 1280x720 | [GIF](1280x720-save-success.gif) | [GIF](1280x720-save-failure.gif) | [GIF](1280x720-leaderboard.gif) |
-| 390x844 | [GIF](390x844-save-success.gif) | [GIF](390x844-save-failure.gif) | [GIF](390x844-leaderboard.gif) |
-| 844x390 | [GIF](844x390-save-success.gif) | [GIF](844x390-save-failure.gif) | [GIF](844x390-leaderboard.gif) |
-| 568x320 | [GIF](568x320-save-success.gif) | [GIF](568x320-save-failure.gif) | [GIF](568x320-leaderboard.gif) |
+| 1280x720 | `1280x720-save-success.gif` | `1280x720-save-failure.gif` | `1280x720-leaderboard.gif` |
+| 390x844 | `390x844-save-success.gif` | `390x844-save-failure.gif` | `390x844-leaderboard.gif` |
+| 844x390 | `844x390-save-success.gif` | `844x390-save-failure.gif` | `844x390-leaderboard.gif` |
+| 568x320 | `568x320-save-success.gif` | `568x320-save-failure.gif` | `568x320-leaderboard.gif` |
 
 ## Reproduce
 
