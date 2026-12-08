@@ -9,8 +9,6 @@ const required = [
   'https://kamario.games', 'https://*.kamario.games',
     'https://dotanv.vercel.app',
     'https://dotanv-git-staging-dotanvgs-projects.vercel.app',
-    'https://dotanv-git-shraga-man-cave-3d-dotanvgs-projects.vercel.app',
-    'https://dotanv-git-codex-arcade-embed-all-dotanvgs-projects.vercel.app',
 ];
 
 test('frame-ancestors allows the portfolio and existing trusted hosts only (CSP and report-only)', () => {
