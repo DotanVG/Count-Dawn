@@ -16,6 +16,7 @@ function setup() {
     '../data/audioManifest': manifest,
     '../utils/animations': { createCharacterAnimations() {} },
     '../utils/placeholderTextures': { createPlaceholderTextures() {} },
+    '../ui/RunDebrief': { preloadEndScreen() {} },
   }, { console: { warn: message => warnings.push(message) } });
   const scene = new PreloadScene();
   scene.game = { events: new EventEmitter() };

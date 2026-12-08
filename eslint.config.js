@@ -4,11 +4,11 @@ import tsparser from '@typescript-eslint/parser';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'public/**', '*.config.js', 'tests/**'],
+    ignores: ['.tmp-api-out/**', 'scripts/**', 'dist/**', 'node_modules/**', 'public/**', '*.config.js', 'tests/**'],
   },
   js.configs.recommended,
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'api/**/*.ts'],
     languageOptions: {
       parser: tsparser,
       parserOptions: {

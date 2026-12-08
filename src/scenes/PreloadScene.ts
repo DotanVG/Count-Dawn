@@ -4,6 +4,7 @@ import { AUDIO, TEXTURES } from '../utils/assetKeys';
 import { AUDIO_MANIFEST } from '../data/audioManifest';
 import { createCharacterAnimations } from '../utils/animations';
 import { createPlaceholderTextures } from '../utils/placeholderTextures';
+import { preloadEndScreen } from '../ui/RunDebrief';
 
 const CHAR_FRAME = { frameWidth: 64, frameHeight: 64 };
 /** Temp load key for room_bg.jpeg before chroma-keying replaces it under TEXTURES.roomBg. */
@@ -17,6 +18,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadEndScreen(this);
     this.loadFailed = false;
     // A missing SFX must not brick boot. AudioDirector already no-ops a key
     // that never landed in the cache; images and sheets still fail the load.

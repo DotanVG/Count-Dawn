@@ -1,0 +1,382 @@
+[
+ {
+  "name": "es-walk-down-spike",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_spike.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from pilgrim.png + wooden_spike.png; feet baseline y=60; native size; priority P0"
+ },
+ {
+  "name": "es-stand-down-spike",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_spike.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from pilgrim.png + wooden_spike.png; feet baseline y=60; native size; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-pitchfork",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_pitchfork.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from huntress.png + pitchfork.png; feet baseline y=60; native size; priority P0"
+ },
+ {
+  "name": "es-stand-down-pitchfork",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_pitchfork.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from huntress.png + pitchfork.png; feet baseline y=60; native size; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-torch",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_torch.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from pilgrim.png + torch_1/2.png; feet baseline y=60; native size; priority P0"
+ },
+ {
+  "name": "es-stand-down-torch",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_torch.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from pilgrim.png + torch_1/2.png; feet baseline y=60; native size; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-thrower",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_thrower.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from farmer.png + garlic.png; feet baseline y=60; native size; priority P0"
+ },
+ {
+  "name": "es-stand-down-thrower",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_thrower.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from farmer.png + garlic.png; feet baseline y=60; native size; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-priest",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_priest.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from priest.png; f2 stake pinned to f1 rest pose; feet baseline y=60; native size; priority P0"
+ },
+ {
+  "name": "es-stand-down-priest",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_priest.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from priest.png; f2 stake pinned to f1 rest pose; feet baseline y=60; native size; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-captain",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_captain.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from pilgrim.png + pitchfork.png (x1.25); feet baseline y=60; captain-size = 1.25x body inside the same 64 cell, untinted; priority P0"
+ },
+ {
+  "name": "es-stand-down-captain",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_captain.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from pilgrim.png + pitchfork.png (x1.25); feet baseline y=60; captain-size = 1.25x body inside the same 64 cell, untinted; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-garlicCaptain",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_garlicCaptain.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from farmer.png + garlic.png x2 (x1.25); feet baseline y=60; captain-size = 1.25x body inside the same 64 cell, untinted; priority P0"
+ },
+ {
+  "name": "es-stand-down-garlicCaptain",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_garlicCaptain.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from farmer.png + garlic.png x2 (x1.25); feet baseline y=60; captain-size = 1.25x body inside the same 64 cell, untinted; optional idle once parade halts"
+ },
+ {
+  "name": "es-walk-down-crossCaptain",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/walk_down_crossCaptain.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 4,
+  "fps": 8,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from huntress.png + gold_cross.png (x1.25); feet baseline y=60; captain-size = 1.25x body inside the same 64 cell, untinted; priority P0"
+ },
+ {
+  "name": "es-stand-down-crossCaptain",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/stand_down_crossCaptain.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 2,
+  "fps": 2.2,
+  "loop": true,
+  "pivot": [
+   32,
+   60
+  ],
+  "notes": "derived from huntress.png + gold_cross.png (x1.25); feet baseline y=60; captain-size = 1.25x body inside the same 64 cell, untinted; optional idle once parade halts"
+ },
+ {
+  "name": "es-plaque",
+  "type": "nineslice",
+  "file": "public/assets/ui/endscreen/plaque_9slice.png",
+  "frameW": 48,
+  "frameH": 48,
+  "frames": 1,
+  "fps": 0,
+  "loop": false,
+  "notes": "P0 count plaque; recessed field fits digits_pixel at 2x; stretch to e.g. 128x60",
+  "slice": {
+   "left": 16,
+   "right": 16,
+   "top": 16,
+   "bottom": 16
+  }
+ },
+ {
+  "name": "es-plaque-zero",
+  "type": "nineslice",
+  "file": "public/assets/ui/endscreen/plaque_zero.png",
+  "frameW": 48,
+  "frameH": 48,
+  "frames": 1,
+  "fps": 0,
+  "loop": false,
+  "notes": "P0 dim variant for 0-kill lanes (~50% value, desaturated)",
+  "slice": {
+   "left": 16,
+   "right": 16,
+   "top": 16,
+   "bottom": 16
+  }
+ },
+ {
+  "name": "es-panel",
+  "type": "nineslice",
+  "file": "public/assets/ui/endscreen/panel_frame_9slice.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 1,
+  "fps": 0,
+  "loop": false,
+  "notes": "P1 title/score/save/board frame; opaque fill #130b1d",
+  "slice": {
+   "left": 24,
+   "right": 24,
+   "top": 24,
+   "bottom": 24
+  }
+ },
+ {
+  "name": "es-button-primary",
+  "type": "nineslice",
+  "file": "public/assets/ui/endscreen/button_primary_9slice.png",
+  "frameW": 48,
+  "frameH": 48,
+  "frames": 1,
+  "fps": 0,
+  "loop": false,
+  "notes": "P1 blood-red CTA; designed for height 34-48",
+  "slice": {
+   "left": 16,
+   "right": 16,
+   "top": 16,
+   "bottom": 16
+  }
+ },
+ {
+  "name": "es-button-secondary",
+  "type": "nineslice",
+  "file": "public/assets/ui/endscreen/button_secondary_9slice.png",
+  "frameW": 48,
+  "frameH": 48,
+  "frames": 1,
+  "fps": 0,
+  "loop": false,
+  "notes": "P1 muted stone/wine button; designed for height 34-48",
+  "slice": {
+   "left": 16,
+   "right": 16,
+   "top": 16,
+   "bottom": 16
+  }
+ },
+ {
+  "name": "es-digits",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/digits_pixel.png",
+  "frameW": 12,
+  "frameH": 17,
+  "frames": 13,
+  "fps": 0,
+  "loop": false,
+  "notes": "P1 pixel digits, frame order \"0123456789,.x\"; bone #e8ddff on ink outline; use at integer scale"
+ },
+ {
+  "name": "es-digits-blood",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/digits_pixel_blood.png",
+  "frameW": 12,
+  "frameH": 17,
+  "frames": 13,
+  "fps": 0,
+  "loop": false,
+  "notes": "same, blood-pink #f0b7bd (score)"
+ },
+ {
+  "name": "es-blood-burst",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/fx_blood_burst_6f.png",
+  "frameW": 64,
+  "frameH": 64,
+  "frames": 6,
+  "fps": 14,
+  "loop": false,
+  "notes": "P2 score punch; one-shot; built from game blood art splatter_1 + spray"
+ },
+ {
+  "name": "es-medals",
+  "type": "spritesheet",
+  "file": "public/assets/ui/endscreen/rank_medals_1_2_3.png",
+  "frameW": 32,
+  "frameH": 32,
+  "frames": 3,
+  "fps": 0,
+  "loop": false,
+  "notes": "P2 gold/silver/bronze rank medals, frame 0..2 = rank 1..3"
+ },
+ {
+  "name": "es-font-pixelify",
+  "type": "font",
+  "file": "public/assets/ui/endscreen/fonts/PixelifySans[wght].ttf",
+  "frameW": 0,
+  "frameH": 0,
+  "frames": 1,
+  "fps": 0,
+  "loop": false,
+  "notes": "P1 title/body font, Steve-approved. Variable wght 400-700. SIL OFL 1.1. Source: https://github.com/google/fonts/raw/main/ofl/pixelifysans/PixelifySans%5Bwght%5D.ttf \u2014 ship with fonts/PixelifySans-OFL.txt"
+ }
+]

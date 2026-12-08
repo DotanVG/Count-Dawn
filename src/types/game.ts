@@ -1,3 +1,4 @@
+import type { ScoreRun } from '../leaderboard/client';
 /** Why the run ended. */
 export type EndCause = 'victory' | 'dawn' | 'death';
 
@@ -28,11 +29,14 @@ export interface RunStats {
 /** Summary passed to the GameOver / Victory scenes. */
 export interface RunSummary {
   cause: EndCause;
+  scoreRun?: ScoreRun | null;
   /** Blood on THIS night's meter, against this night's quota. */
   bloodCollected: number;
   bloodTarget: number;
   /** Seconds from night start until the run ended. */
   timeSurvivedSeconds: number;
+  /** Presentation total, including completed nights; never submitted for scoring. */
+  totalTimeSurvivedSeconds?: number;
   /** Seconds left on the clock (relevant for victory). */
   timeRemainingSeconds: number;
   /** Whole-run totals for the debrief. */
