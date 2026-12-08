@@ -57,3 +57,4 @@ qa/final/**/*.mp4
 
 # tsc emit from scripts/api-runtime-smoke.mjs
 .tmp-api-out/
+.vercel
