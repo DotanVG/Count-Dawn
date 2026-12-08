@@ -23,14 +23,8 @@ export const PLAYER = {
   /** Half-angle of the melee arc, in degrees, around the aim direction. */
   attackArcHalfAngleDeg: 55,
   invulnerabilityMs: 600,
-  /**
-   * Display scale — deliberately larger than the Captain: the Count IS the
-   * boss. A lower number than the pack he replaced used, for a Count who
-   * renders BIGGER: Romi drew him filling far more of the 64px frame.
-   * Nudged down slightly (and every human nudged up to match) to close the
-   * gap between him and the crowd a touch.
-   */
-  spriteScale: 2.3,
+  /** Native Count art: one art pixel per world pixel. */
+  spriteScale: 1,
 } as const;
 
 /**
@@ -79,18 +73,14 @@ export const DASH_FX = {
 
 /**
  * Bat form — the shape the Count wears for the dash and the coffin flights,
- * and (later) for the summonable minions. Romi's frames are drawn nearly
- * frame-filling, so the sprite renders at a fraction of whatever scale the
- * Count is currently at rather than at his full size; see Player.setBaseScale.
+ * and the summoned swarm. Native art renders at scale 1 in either form.
  */
-const BAT_SCALE_FACTOR = 0.3;
-
 export const BAT = {
-  /** Multiplier on the Count's display scale while he is a bat. */
-  scaleFactor: BAT_SCALE_FACTOR,
+  /** Compatibility tuning for existing consumers; no form-dependent shrink. */
+  scaleFactor: 1,
   /** Exact rendered scale of the Count's bat during a normal gameplay dash. */
-  dashRenderScale: PLAYER.spriteScale * BAT_SCALE_FACTOR,
-  flapFrames: 2,
+  dashRenderScale: 1,
+  flapFrames: 4,
   flapFrameRate: 12,
   /** Smoke motes in the *poof* burst on each transformation. */
   puffParticles: 18,

@@ -133,3 +133,32 @@ Preview art and check results stay outside the repository at
 python tools/build_count_anim.py --preview B:/count-dawn-anim/DOT-188/out/preview
 python tools/build_count_anim.py --check
 ```
+
+## Stage 3 runtime integration (Mario, 2026-12-08)
+
+The manifest now drives Phaser loading and animation registration. Count/bat
+textures alone use NEAREST; global pixelArt is disabled so text and painted
+backgrounds use their normal filtering. Gameplay drawings use scale 1, foot
+origin (0.5,11/12), torso origin (0.5,0.5625), and the -34px pivot conversion.
+Cinematic perspective still uses the existing flight scale choreography.
+The drawing is separate from the physics carrier: the legacy normal AND bat
+world-space circles and their offsets are retained. Attack scale-pop and dash
+stretch/lean are disabled on this native drawing, without changing combat clocks.
+Two authored 166.7ms transforms are played faster inside the existing 175ms dash
+(one third in, one third fly, one third out). Coffin transforms use 166.7ms each.
+
+Reuse review: inspected installed Phaser 4.2.1's README and native sprite,
+texture-filter and animation APIs (MIT), this repository's PROVENANCE.md, and
+the local BeatEmPie-Phaser and Count-Dawn package/animation inventories under
+`B:/Code/Github Clones/DotanVG/`. Orbital-Breach and game-kit/packages/INDEX.md
+are absent there. Native Phaser facilities suffice for this familiar integration;
+no unfamiliar framework, new dependency, copied sibling source/configuration,
+or shared-package proposal is needed. QA reuses host-installed Playwright,
+headless Chromium and FFmpeg. No shared configuration inventory entry changed.
+Legacy Count/bat PNGs remain as historical assets but are no longer loaded;
+the separately attributed CraftPix spell-effects sheet remains in use.
+
+QA media and the stage-3 report live outside the repository in
+`C:/Users/dotan/terminals/local-agents/mario-dot188-int/` (media in `qa/`).
+Playwright injects its inspection hook into local responses; no production
+debug UI or global is introduced.

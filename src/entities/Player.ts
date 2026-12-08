@@ -6,6 +6,7 @@ import { ANIMS, TEXTURES, animKey, type Dir4 } from '../utils/assetKeys';
 import { angleToDir4, deathRenderDirection } from '../utils/direction';
 import { VAMPIRE_ATTACK_DURATION_MS } from '../utils/animations';
 import { DashEffects } from '../systems/DashEffects';
+import { BAT_BODY, COUNT_BODY, COUNT_FOOT_OFFSET_Y, COUNT_FOOT_ORIGIN, COUNT_TORSO_ORIGIN, COUNT_TORSO_OFFSET_Y, COUNT_TRANSFORM_MS, countSheet, countTexture } from '../utils/countAnimations';
 
 /** The charge-and-burst stretch of the magic layer, used as his cast. */
 const CAST_FLARE_FRAMES = [3, 4, 5, 6, 7, 8];
@@ -28,6 +29,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private invulnUntil = 0;
   private attackAnimUntil = 0;
+  private hurtAnimUntil = 0;
+  private formAnimUntil = 0;
+  private formTimers: Phaser.Time.TimerEvent[] = [];
+  /** Drawing only; logical Player and physics retain the existing anchor. */
+  readonly visual: Phaser.GameObjects.Sprite;
   private dashUntil = 0;
   private nextDashAt = 0;
   private batForm = false;
@@ -42,14 +48,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    */
   private dashRestore?: Phaser.Time.TimerEvent;
   private facing: Dir4 = 'down';
-  /** Display scale before the bat-form shrink — see setBaseScale. */
+  /** Cinematic perspective scale; gameplay always uses native scale 1. */
   private baseScale: number = PLAYER.spriteScale;
-  /**
-   * The swing's size-pop tween, held so setBatForm can stop it. It animates
-   * `scale` directly, so if it were still running when he turns into a bat it
-   * would keep driving the sprite back up to full vampire size.
-   */
-  private attackPopTween?: Phaser.Tweens.Tween;
   private readonly dashFx: DashEffects;
 
   constructor(
@@ -58,21 +58,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     y: number,
     private readonly emitter: GameEventEmitter,
   ) {
-    super(scene, x, y, TEXTURES.vampireIdle, 0);
+    super(scene, x, y, countTexture(countSheet('idle', 'down')), 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setBaseScale(PLAYER.spriteScale);
-    // Body in unscaled 64x64 texture space: a circle over his torso and legs.
-    // Romi's Count stands taller in the frame than the pack he replaced, so
-    // this is wider and lower than the old one — deliberately sized to land on
-    // the same on-screen radius at the new sprite scale, because the hitbox is
-    // how often a hunter's body actually touches him. The bat sheet uses the
-    // same 64x64 frame, so the body survives the swap.
-    this.setCircle(15, 16, 23);
+    // Centered 96px physics carrier at scale 1, with the legacy WORLD circle.
+    this.setCircle(COUNT_BODY.radius, COUNT_BODY.offsetX, COUNT_BODY.offsetY);
+    this.visual = scene.add.sprite(x, y, this.texture.key, 0);
+    scene.events.on('postupdate', this.syncVisual, this);
+    this.once('destroy', () => {
+      this.cancelFormTimers();
+      scene.events.off('postupdate', this.syncVisual, this);
+      this.visual.destroy();
+    });
     this.setCollideWorldBounds(true);
     this.setDepth(DEPTHS.player);
     this.play(animKey('vampire', 'idle', 'down'));
-    this.dashFx = new DashEffects(scene, this);
+    this.syncVisual();
+    this.dashFx = new DashEffects(scene, this.visual, true);
   }
 
   get isAlive(): boolean {
@@ -135,7 +137,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       // intermittent bug this guard exists for.
       if (this.batFormCause !== 'dash') return;
       this.setVelocity(0, 0);
-      this.setBatForm(false, 'dash');
+      this.cancelFormTimers();
+      this.batForm = false;
+      this.applyPhysicsForm();
+      this.batFormCause = null;
+      this.formAnimUntil = 0;
+      this.anims.timeScale = 1;
+      this.playCount('idle');
+      this.syncVisual();
+      this.emitter.emit(EVENTS.BAT_FORM_CHANGED, false, 'dash');
       this.dashFx.finish();
     });
 
@@ -162,36 +172,51 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       // is still holding; without this the dash's own cleanup would fire a
       // moment later and turn him back into a man mid-flight.
       if (active && cause !== this.batFormCause) {
+        this.cancelFormTimers();
+        this.anims.timeScale = 1;
+        this.play(ANIMS.batFly, false);
         this.batFormCause = cause;
         this.emitter.emit(EVENTS.BAT_FORM_CHANGED, true, cause);
       }
       return;
     }
     this.batForm = active;
+    this.applyPhysicsForm();
     this.batFormCause = active ? cause : null;
-    // A swing landed just before the shape change leaves its size-pop tween
-    // running; left alone it would fight applyFormScale below and stretch the
-    // bat back to full vampire size for the rest of the dash.
-    this.attackPopTween?.stop();
-    this.attackPopTween = undefined;
+    this.cancelFormTimers();
     this.playTransformPuff();
-
-    if (active) {
-      this.play(ANIMS.batFly, true);
-      this.setFlipX(this.facing === 'left');
-    } else {
-      this.setFlipX(false); // the vampire sheet has real left/right rows
-      this.play(animKey('vampire', 'idle', this.facing), true);
+    this.setFlipX(this.facing === 'left');
+    const transition = active ? 'transform_to_bat' : 'transform_from_bat';
+    this.play(animKey('vampire', transition, this.facing), false);
+    // Both authored 166.7ms transitions fit inside the UNCHANGED 175ms dash
+    // by retiming playback only: one third in, one third fly, one third out.
+    const transitionMs = cause === 'dash' ? DASH.durationMs / 3 : COUNT_TRANSFORM_MS;
+    this.anims.timeScale = COUNT_TRANSFORM_MS / transitionMs;
+    this.formAnimUntil = this.scene.time.now + (active && cause === 'dash' ? DASH.durationMs : transitionMs);
+    const later = (delay: number, action: () => void) => {
+      this.formTimers.push(this.scene.time.delayedCall(delay, () => {
+        if (this.active && this.isAlive) action();
+      }));
+    };
+    later(transitionMs, () => {
+      this.anims.timeScale = 1;
+      if (active) this.play(ANIMS.batFly, false);
+      else this.playCount('idle');
+    });
+    if (active && cause === 'dash') {
+      later(DASH.durationMs * 2 / 3, () => {
+        if (this.batFormCause !== 'dash') return;
+        this.anims.timeScale = COUNT_TRANSFORM_MS / transitionMs;
+        this.play(animKey('vampire', 'transform_from_bat', this.facing), false);
+      });
     }
-    this.applyFormScale();
+    this.syncVisual();
     this.emitter.emit(EVENTS.BAT_FORM_CHANGED, active, cause);
   }
 
   /**
-   * Sets the Count's display scale, which the bat form then shrinks. Callers
-   * that animate his size (the coffin flight spiral) must use this rather than
-   * setScale, or the bat would be tweened back up to full vampire size
-   * mid-flight.
+   * Cinematic perspective affects the drawing alone. Both forms use scale 1
+   * in gameplay; the physics carrier is never resized by a visual effect.
    */
   setBaseScale(scale: number): this {
     this.baseScale = scale;
@@ -210,9 +235,44 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private applyFormScale(): this {
-    this.setScale(this.baseScale * (this.batForm ? BAT.scaleFactor : 1));
+    if (this.visual) this.syncVisual();
     return this;
   }
+
+  private applyPhysicsForm(): void {
+    const b = this.batForm ? BAT_BODY : COUNT_BODY;
+    this.setCircle(b.radius, b.offsetX, b.offsetY);
+  }
+
+  private cancelFormTimers(): void {
+    for (const timer of this.formTimers) timer.remove();
+    this.formTimers = [];
+  }
+
+  private playCount(action: string, ignoreIfPlaying = true): void {
+    this.setFlipX(this.facing === 'left');
+    this.play(animKey('vampire', action, this.facing), ignoreIfPlaying);
+  }
+
+  private syncVisual(): void {
+    const key = this.anims.currentAnim?.key ?? '';
+    const torso = key === ANIMS.batFly || key.includes('transform_') || key.includes('bat_fly');
+    const origin = torso ? COUNT_TORSO_ORIGIN : COUNT_FOOT_ORIGIN;
+    this.visual.setTexture(this.texture.key, this.frame.name)
+      .setOrigin(origin.x, origin.y)
+      .setPosition(this.x, this.y + (COUNT_FOOT_OFFSET_Y + (torso ? COUNT_TORSO_OFFSET_Y : 0)) * this.baseScale)
+      .setScale(this.baseScale).setFlip(this.flipX, this.flipY)
+      .setDepth(this.depth).setAlpha(this.alpha)
+      .setTint(this.tintTopLeft, this.tintTopRight, this.tintBottomLeft, this.tintBottomRight)
+      .setTintMode(this.tintMode)
+      .setScrollFactor(this.scrollFactorX, this.scrollFactorY);
+    // The dash render double owns visual visibility until recovery finishes.
+    if (!this.dashFx?.ownsSourceVisibility) this.visual.setVisible(this.visible);
+  }
+
+  // Phaser's renderer entry points: the physics carrier never draws itself.
+  renderWebGL(): void {}
+  renderCanvas(): void {}
 
   /**
    * The *poof*: a ball of smoke that swallows him at the instant the shape
@@ -265,14 +325,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    */
   setFacing(dir: Dir4): void {
     this.facing = dir;
-    if (!this.batForm) this.play(animKey('vampire', 'idle', dir), true);
+    if (!this.batForm) this.playCount('idle');
   }
 
   /**
    * Called by CombatSystem the moment an attack fires: the BITE, which is what
    * a click gets you. Holds the pose for the full 400ms so every frame actually
-   * plays instead of being cut short by movement resuming, and pops the sprite
-   * bigger for the strike so the small frames read as impact.
+   * plays instead of being cut short by movement resuming. Native art stays
+   * at scale 1 through the strike; the spell effect retains its previous size.
    *
    * Does nothing in bat form. The strike itself still lands — CombatSystem
    * owns that — but a bat has no vampire pose to strike in, and playing one
@@ -303,16 +363,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Held input can fire again before the previous animation finishes.
     // Force each accepted attack to restart instead of leaving the sprite
     // parked on the completed animation's final frame between strikes.
-    this.play(animKey('vampire', action, this.facing), false);
-
-    this.attackPopTween?.stop();
-    this.attackPopTween = this.scene.tweens.add({
-      targets: this,
-      scale: { from: this.baseScale * 1.22, to: this.baseScale },
-      duration: 180,
-      ease: 'Quad.easeOut',
-      onComplete: () => (this.attackPopTween = undefined),
-    });
+    this.playCount(action, false);
   }
 
   /**
@@ -332,7 +383,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         CAST_FLARE_FRAMES[0],
       )
       .setDepth(DEPTHS.attackFx)
-      .setScale(this.baseScale * CAST_FLARE_SCALE)
+      .setScale(2.3 * CAST_FLARE_SCALE) // Preserve the existing spell VFX size.
       .setAlpha(0.9);
 
     flare.play(ANIMS.castFlare);
@@ -348,7 +399,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   playIdleAnim(): void {
     if (this.batForm) return;
     this.attackAnimUntil = 0;
-    this.play(animKey('vampire', 'idle', this.facing), true);
+    this.playCount('idle');
   }
 
   /**
@@ -367,14 +418,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dashRestore = undefined;
     this.dashUntil = 0;
     this.attackAnimUntil = 0;
-    this.attackPopTween?.stop();
-    this.attackPopTween = undefined;
+    this.cancelFormTimers();
+    this.formAnimUntil = this.hurtAnimUntil = 0;
+    this.anims.timeScale = 1;
     this.setVelocity(0, 0);
 
     // Drop bat form WITHOUT going through setBatForm: that plays an idle pose,
     // which is the very thing being guarded against here.
     if (this.batForm) {
       this.batForm = false;
+      this.applyPhysicsForm();
       this.batFormCause = null;
       this.setFlipX(false);
       this.applyFormScale();
@@ -441,6 +494,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.health = Math.max(0, this.health - amount);
     this.invulnUntil = this.scene.time.now + PLAYER.invulnerabilityMs;
+    if (this.health > 0 && !this.batForm) {
+      this.hurtAnimUntil = this.scene.time.now + 250;
+      this.playCount('hurt', false);
+    }
     this.emitter.emit(EVENTS.PLAYER_DAMAGED, this.health, PLAYER.maxHealth);
 
     this.scene.tweens.add({
@@ -462,12 +519,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private updateAnimation(moving: boolean): void {
     if (!this.isAlive) return;
     if (this.batForm) return; // bat form (dash / coffin flight) owns the sprite
+    if (this.scene.time.now < this.formAnimUntil || this.scene.time.now < this.hurtAnimUntil) return;
     if (this.scene.time.now < this.attackAnimUntil) return; // let the strike finish
 
     const action = moving ? 'run' : 'idle';
     const key = animKey('vampire', action, this.facing);
     if (this.anims.currentAnim?.key !== key) {
-      this.play(key, true);
+      this.playCount(action);
     }
   }
 }
