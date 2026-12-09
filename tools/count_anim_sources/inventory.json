@@ -1,0 +1,169 @@
+[
+  {
+    "file": "bat1.png",
+    "sha256": "40e213deb300094e098efc0cc8161e6125e67e1a4e4da7f25c639affba182888",
+    "original": "public/assets/RAW/bat/bat1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bat1.png"
+  },
+  {
+    "file": "bat2.png",
+    "sha256": "3d0131ec19c0ce12e3d10a31cbb3be32dd7dece364dd4eee19f491cbbf003f39",
+    "original": "public/assets/RAW/bat/bat2.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bat2.png"
+  },
+  {
+    "file": "bite-1.png",
+    "sha256": "5d6cff4eee644ca90c91271703c996d4fd15f30aa16dc063f1bfeed8680e9969",
+    "original": "public/assets/RAW/count/bite-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bite-1.png"
+  },
+  {
+    "file": "bite-2.png",
+    "sha256": "8213ca1541df0028b122d139e2e4a2c1c94ed9268bef0130f5df1f57afe04119",
+    "original": "public/assets/RAW/count/bite-2.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bite-2.png"
+  },
+  {
+    "file": "bite-3.png",
+    "sha256": "78d593f2a62897243544f5a19b5977f5737aefd5d08e92ea44dacf1ad8b20ef6",
+    "original": "public/assets/RAW/count/bite-3.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bite-3.png"
+  },
+  {
+    "file": "bite-4.png",
+    "sha256": "0f3cb86e85e0945e7c195b52232025b94a59b6a762a7e47c7bcb23b076f9f811",
+    "original": "public/assets/RAW/count/bite-4.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bite-4.png"
+  },
+  {
+    "file": "bite-lunge.png",
+    "sha256": "2bbeb56c662e8d1fa7e6c3efd8c5179d0aa74b436d7e78280f2e27e9f83d49ed",
+    "original": "public/assets/RAW/count/bite-lunge.jpeg",
+    "nativeSource": "DOT-188 bundle/native/bite-lunge.png"
+  },
+  {
+    "file": "count-dawn-attack-1.png",
+    "sha256": "594ea4a51628858abdbc43ce76fb5b3062a15d0e1231df7e6e884b6444f77b18",
+    "original": "public/assets/RAW/count/count-dawn-attack-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-attack-1.png"
+  },
+  {
+    "file": "count-dawn-attack-2.png",
+    "sha256": "f0922299dfeff1ccccae82b524ba2d735a095702b83a3398d13d2e9be3951a54",
+    "original": "public/assets/RAW/count/count-dawn-attack-2.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-attack-2.png"
+  },
+  {
+    "file": "count-dawn-attack-3.png",
+    "sha256": "f6c985ce9bab4d1d3bb81c7c07d32e88403785bc5927deed9535af28bc6edfe2",
+    "original": "public/assets/RAW/count/count-dawn-attack-3.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-attack-3.png"
+  },
+  {
+    "file": "count-dawn-down-1.png",
+    "sha256": "1d0813d27af5a844c79ff9853cc83ccd0a3531a27a978e2dda8c102d389792dc",
+    "original": "public/assets/RAW/count/count-dawn-down-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-down-1.png"
+  },
+  {
+    "file": "count-dawn-move-1.png",
+    "sha256": "66e5acd959fb0d61b5e856ac91400e9867f15ec59325bdfb327c5b694d4ce52b",
+    "original": "public/assets/RAW/count/count-dawn-move-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-move-1.png"
+  },
+  {
+    "file": "count-dawn-move-2.png",
+    "sha256": "b79476b00f4c1600b7d14f5288827d304f73cbda8e16dfb3b7daaf07d1e946ac",
+    "original": "public/assets/RAW/count/count-dawn-move-2.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-move-2.png"
+  },
+  {
+    "file": "count-dawn-move-3.png",
+    "sha256": "f76a546adc63e56e78eb75f2403d5611b6345d126ed91f5fa4e22261b47b15db",
+    "original": "public/assets/RAW/count/count-dawn-move-3.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-move-3.png"
+  },
+  {
+    "file": "count-dawn-move-4.png",
+    "sha256": "4430e87170f9d929d7dc191843756b0bed15b1870680685b550dfca26f06fa11",
+    "original": "public/assets/RAW/count/count-dawn-move-4.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-move-4.png"
+  },
+  {
+    "file": "count-dawn-move-5.png",
+    "sha256": "2b4dc451fe342dfdb5f2c7296b9aa63263a4df688cc07cd594a702739e0326e4",
+    "original": "public/assets/RAW/count/count-dawn-move-5.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-move-5.png"
+  },
+  {
+    "file": "count-dawn-move-6.png",
+    "sha256": "e1fe3a2a8a6320f22fc44011c12c2c8ab22518d8488481e212cde03a502925e0",
+    "original": "public/assets/RAW/count/count-dawn-move-6.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-move-6.png"
+  },
+  {
+    "file": "count-dawn-side-1.png",
+    "sha256": "37ea0227f8f1ba95dc3c04a15cbc4a449f749395fcdfda5d345ae4cb317239dd",
+    "original": "public/assets/RAW/count/count-dawn-side-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-side-1.png"
+  },
+  {
+    "file": "count-dawn-up-1.png",
+    "sha256": "a95e6b653f22966306ae37cc27bf49adc513d32e57fea010f7bc0dbf159c6782",
+    "original": "public/assets/RAW/count/count-dawn-up-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/count-dawn-up-1.png"
+  },
+  {
+    "file": "dead-ashes-1-post-burn-alternating.png",
+    "sha256": "7c63cc4df6ce26a47eee1e2686a29853594e031ea11c4cbcb9930e0756c7ed2c",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/dead-ashes-1-post-burn-alternating.jpeg",
+    "nativeSource": "DOT-188 bundle/native/dead-ashes-1-post-burn-alternating.png"
+  },
+  {
+    "file": "dead-ashes-2-post-burn-alternating.png",
+    "sha256": "a4c05ff9fa142c43eb12c3f2d90830c3763542ea9900f3705a02e5a73585fe37",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/dead-ashes-2-post-burn-alternating.jpeg",
+    "nativeSource": "DOT-188 bundle/native/dead-ashes-2-post-burn-alternating.png"
+  },
+  {
+    "file": "dead-burning-1-alternating.png",
+    "sha256": "7094e989440873047f56233852e65f964e9d0982c39720e82278796ffd3544d5",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/dead-burning-1-alternating.jpeg",
+    "nativeSource": "DOT-188 bundle/native/dead-burning-1-alternating.png"
+  },
+  {
+    "file": "dead-burning-2-alternating.png",
+    "sha256": "8da8f85cb639bc86a2f9d03660516cd224a51f8acf1943fb07332241ffca5c3e",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/dead-burning-2-alternating.jpeg",
+    "nativeSource": "DOT-188 bundle/native/dead-burning-2-alternating.png"
+  },
+  {
+    "file": "fall-down-1.png",
+    "sha256": "3b904710dad43ce9eb097d35cfa71e68904275d46558bebf38775dca5162cf87",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/fall-down-1.jpeg",
+    "nativeSource": "DOT-188 bundle/native/fall-down-1.png"
+  },
+  {
+    "file": "fall-down-2.png",
+    "sha256": "db31fe7b1ff69ebcf19bbc4e2b55ad4700d5521769095211ea654a3b777227c2",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/fall-down-2.jpeg",
+    "nativeSource": "DOT-188 bundle/native/fall-down-2.png"
+  },
+  {
+    "file": "fall-down-3-laying-dead.png",
+    "sha256": "bfd40a9cda1d34d80a6292221eff58c84a9d23cfe926c0ec35a8a1821cc6fe5a",
+    "original": "public/assets/RAW/count/count-dawn-death-animation/fall-down-3-laying-dead.jpeg",
+    "nativeSource": "DOT-188 bundle/native/fall-down-3-laying-dead.png"
+  },
+  {
+    "file": "look-up-alt.png",
+    "sha256": "6fe3338a5ca918c37f0ebd4b33468bb41c403f09bdae00b039f459dfdb5d3da1",
+    "original": "public/assets/RAW/count/look-up-alt.jpeg",
+    "nativeSource": "DOT-188 bundle/native/look-up-alt.png"
+  },
+  {
+    "file": "palette20.txt",
+    "sha256": "4cfa0c498cc682d6ddb2954c2d2e5b7a8e5a4c466aa7148c3e892513177bbc40",
+    "nativeSource": "DOT-188 bundle/native/palette20.txt"
+  }
+]

@@ -35,6 +35,7 @@
 .cd-corner { position:fixed; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); z-index:80; pointer-events:none; padding:8px; background:#190a20; border:1px solid #ab3453; font:13px 'Trebuchet MS',sans-serif; }
 .cd-spinner { display:inline-block; width:15px; height:15px; margin-right:7px; border:2px solid #ff7185; border-top-color:transparent; border-radius:50%; vertical-align:middle; animation:cd-spin .9s linear infinite; }
 .cd-menu-board { position:fixed; top:max(12px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)); z-index:30; }
+.cd-menu-board { min-height:44px; }
 .cd-board { z-index:90; background:#0d0716cc; }
 .cd-board-beside { background:transparent; pointer-events:none; }
 .cd-board-panel { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; padding:24px; min-height:0; pointer-events:auto; border:0; image-rendering:pixelated; border-image:url('/assets/ui/endscreen/panel_frame_9slice.png') 24 fill / 24px / 0 stretch; animation:cd-board-enter var(--cd-enter-ms,220ms) ease-out; }

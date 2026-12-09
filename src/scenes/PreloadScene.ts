@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SCENES } from '../game/constants';
 import { AUDIO, TEXTURES } from '../utils/assetKeys';
 import { AUDIO_MANIFEST } from '../data/audioManifest';
+import { COUNT_SHEETS, countTexture } from '../utils/countAnimations';
 import { createCharacterAnimations } from '../utils/animations';
 import { createPlaceholderTextures } from '../utils/placeholderTextures';
 import { preloadEndScreen } from '../ui/RunDebrief';
@@ -31,14 +32,11 @@ export class PreloadScene extends Phaser.Scene {
       this.loadFailed = true;
       this.game.events.emit('boot-load-error');
     });
-    // The Count (player) — Romi's art, built by tools/build_count_sheets.py.
-    this.load.spritesheet(TEXTURES.vampireIdle, 'assets/characters/vampire/vampire_idle.png', CHAR_FRAME);
-    this.load.spritesheet(TEXTURES.vampireRun, 'assets/characters/vampire/vampire_run.png', CHAR_FRAME);
-    this.load.spritesheet(TEXTURES.vampireBite, 'assets/characters/vampire/vampire_bite.png', CHAR_FRAME);
-    // The roar. Loaded but not currently bound to an input — it is the special,
-    // waiting on the lightning (see Player.playSpecialAttackAnim).
-    this.load.spritesheet(TEXTURES.vampireAttack, 'assets/characters/vampire/vampire_attack.png', CHAR_FRAME);
-    this.load.spritesheet(TEXTURES.vampireDeath, 'assets/characters/vampire/vampire_death.png', CHAR_FRAME);
+    for (const sheet of COUNT_SHEETS) {
+      this.load.spritesheet(countTexture(sheet), `assets/characters/count/sheets/${sheet.file}`, {
+        frameWidth: sheet.frameW, frameHeight: sheet.frameH,
+      });
+    }
     // Spell effect only — the CraftPix pack's effects layer, no character on it.
     this.load.spritesheet(
       TEXTURES.vampireAttackMagic,
@@ -54,9 +52,6 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet(TEXTURES.huntress, 'assets/characters/humans/huntress.png', CHAR_FRAME);
     this.load.spritesheet(TEXTURES.farmer, 'assets/characters/humans/farmer.png', CHAR_FRAME);
     this.load.spritesheet(TEXTURES.priest, 'assets/characters/humans/priest.png', CHAR_FRAME);
-
-    // Bat form (Romi's art) — 2 frames, right-facing, mirrored in code for left.
-    this.load.spritesheet(TEXTURES.bat, 'assets/characters/bat/bat_fly.png', CHAR_FRAME);
 
     // Menu cover art — three title variants the lightning cuts between. The
     // itch.io-ratio export lives beside them but is not loaded: it is for the
@@ -121,6 +116,9 @@ export class PreloadScene extends Phaser.Scene {
     this.createChromaKeyedRoomBg();
     // After loading: generated textures only fill keys no real asset claimed.
     createPlaceholderTextures(this);
+    for (const sheet of COUNT_SHEETS) {
+      this.textures.get(countTexture(sheet)).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
     createCharacterAnimations(this);
     this.scene.start(SCENES.game);
   }

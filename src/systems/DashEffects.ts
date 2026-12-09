@@ -17,6 +17,7 @@ type Burst = typeof DASH_FX.dust | typeof DASH_FX.stones | typeof DASH_FX.skid;
  * rotation and body stay under Player's existing ownership.
  */
 export class DashEffects {
+  get ownsSourceVisibility(): boolean { return this.ownsVisibility; }
   private readonly visual: Phaser.GameObjects.Image;
   private readonly ink: Phaser.GameObjects.Graphics;
   private readonly ghosts: Ghost[];
@@ -37,6 +38,7 @@ export class DashEffects {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly source: Phaser.GameObjects.Sprite,
+    private readonly nativePixels = false,
   ) {
     this.visual = scene.add.image(0, 0, source.texture.key, source.frame.name).setVisible(false);
     this.ink = scene.add.graphics().setDepth(source.depth - 0.5);
@@ -187,8 +189,8 @@ export class DashEffects {
   private syncVisual(width: number, height: number, lean: number): void {
     const s = this.source;
     this.visual.setTexture(s.texture.key, s.frame.name).setOrigin(s.originX, s.originY)
-      .setPosition(s.x, s.y).setScale(s.scaleX * width, s.scaleY * height)
-      .setRotation(s.rotation + lean).setFlip(s.flipX, s.flipY)
+      .setPosition(s.x, s.y).setScale(s.scaleX * (this.nativePixels ? 1 : width), s.scaleY * (this.nativePixels ? 1 : height))
+      .setRotation(s.rotation + (this.nativePixels ? 0 : lean)).setFlip(s.flipX, s.flipY)
       .setScrollFactor(s.scrollFactorX, s.scrollFactorY).setDepth(s.depth)
       .setAlpha(s.alpha).setTint(s.tintTopLeft, s.tintTopRight, s.tintBottomLeft, s.tintBottomRight)
       .setVisible(this.wasVisible);

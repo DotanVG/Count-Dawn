@@ -534,7 +534,8 @@ export class GameScene extends Phaser.Scene {
         fontSize: '34px',
         color: '#0d0716',
         backgroundColor: '#c9a7ff',
-        padding: { x: 30, y: 12 },
+        // 84 world pixels gives >=44 CSS pixels at 844x390's FIT scale.
+        padding: { x: 30, y: 24 },
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
