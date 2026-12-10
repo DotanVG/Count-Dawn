@@ -46,8 +46,8 @@ export class InputController {
       this.mouseAttackHeld = true;
       onControls?.();
     });
-    const releaseStrike = () => {
-      this.mouseAttackHeld = false;
+    const releaseStrike = (pointer: Phaser.Input.Pointer) => {
+      this.mouseAttackHeld = pointer.buttons !== 0;
       onControls?.();
     };
     scene.input.on(Phaser.Input.Events.POINTER_UP, releaseStrike);
