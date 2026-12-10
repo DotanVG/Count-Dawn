@@ -47,6 +47,7 @@ import { Garlic } from '../entities/Garlic';
 import { BloodPickup } from '../entities/BloodPickup';
 import { Coffin } from '../entities/Coffin';
 import { InputController } from '../systems/InputController';
+import { cabinetParentOrigin, createCabinetPublisher } from '../systems/ArcadeControlsMirror';
 import { CombatSystem } from '../systems/CombatSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { CountdownSystem } from '../systems/CountdownSystem';
@@ -181,6 +182,22 @@ export class GameScene extends Phaser.Scene {
   private spawner: SpawnSystem | null = null;
   private hud: HUD | null = null;
   private touch: TouchControls | null = null;
+  private cabinet: ReturnType<typeof createCabinetPublisher> | null = null;
+  private cabinetHasFocus = true;
+  private readonly onCabinetFocus = () => { this.cabinetHasFocus = true; };
+  private readonly onCabinetBlur = () => {
+    this.cabinetHasFocus = false;
+    this.clearCabinet();
+  };
+  private readonly clearCabinet = () => {
+    if (!this.cabinet) return;
+    this.touch?.reset();
+    this.inputController?.clearHeldInput();
+    this.cabinet?.clear(performance.now());
+  };
+  private readonly onCabinetVisibility = () => {
+    if (document.hidden) this.clearCabinet();
+  };
   private dawnOverlay!: Phaser.GameObjects.Rectangle;
   private nightOverlay!: Phaser.GameObjects.Rectangle;
   private menuUi: Phaser.GameObjects.Container | null = null;
@@ -286,7 +303,20 @@ export class GameScene extends Phaser.Scene {
     this.garlics = this.physics.add.group();
     this.crosses = this.physics.add.group();
 
-    this.inputController = new InputController(this);
+    this.cabinetHasFocus = true;
+    const cabinetEnabled = cabinetParentOrigin(document.referrer, window.parent !== window) !== null;
+    this.inputController = new InputController(this, cabinetEnabled ? () => {
+      if (!this.isTouch && this.cabinet) {
+        this.publishCabinet(this.inputController.getMoveVector(), this.inputController.getButtonMask());
+      }
+    } : undefined);
+    if (cabinetEnabled) {
+      this.cabinet = createCabinetPublisher(document.referrer, true,
+        (message, origin) => window.parent.postMessage(message, origin));
+      window.addEventListener('blur', this.onCabinetBlur);
+      window.addEventListener('focus', this.onCabinetFocus);
+      document.addEventListener('visibilitychange', this.onCabinetVisibility);
+    }
     this.combat = new CombatSystem(
       this,
       this.player,
@@ -424,6 +454,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Pause freezes every SFX while the current soundtrack ducks behind UI. */
   private onScenePaused(): void {
+    this.clearCabinet();
     this.audio.enterMenuMode(true);
   }
 
@@ -439,6 +470,7 @@ export class GameScene extends Phaser.Scene {
   private updatePlayerControl(): void {
     if (this.isTouch && this.touch) {
       const mv = this.touch.getMove();
+      this.publishCabinet(mv, this.touch.getButtonMask());
       // Face the direction of travel; taps/strikes override at strike time.
       if (mv.x !== 0 || mv.y !== 0) {
         this.player.aimAt(this.player.x + mv.x * 100, this.player.y + mv.y * 100);
@@ -455,6 +487,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     const move = this.inputController.getMoveVector();
+    this.publishCabinet(move, this.inputController.getButtonMask());
     // Only once the mouse has actually been somewhere. Before that its world
     // position is the hall's top-left corner, and aiming there would spin the
     // Count out of the landing pose he was handed over in.
@@ -478,6 +511,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Mobile's ⚔ button: turn toward the nearest living hunter and strike, once per press. */
+  private publishCabinet(move: { x: number; y: number }, buttons: number): void {
+    if (!this.cabinet || !this.cabinetHasFocus || this.phase !== 'playing' || this.scene.isPaused() || document.hidden) return;
+    this.cabinet?.publish({ x: move.x, y: -move.y, buttons }, performance.now());
+  }
+
   private autoAttackNearest(): void {
     this.combat.tryAutoAttack(this.getAttackTargets());
   }
@@ -1461,6 +1499,9 @@ export class GameScene extends Phaser.Scene {
           this.combat.tryAttack(this.getAttackTargets());
         },
         onPause: () => this.requestPause(),
+        onControls: () => {
+          if (this.touch) this.publishCabinet(this.touch.getMove(), this.touch.getButtonMask());
+        },
       });
     }
 
@@ -2575,6 +2616,7 @@ export class GameScene extends Phaser.Scene {
   private onGameEnded(cause: EndCause): void {
     this.scoreRun?.endNight(cause === 'victory' ? 'coffin' : cause);
     this.spawner?.stop();
+    this.clearCabinet();
     this.physics.pause();
 
     // A run that is over hands the music back to the Main Title straight
@@ -2814,6 +2856,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.cabinet?.clear(performance.now());
+    this.cabinet = null;
+    window.removeEventListener('blur', this.onCabinetBlur);
+    window.removeEventListener('focus', this.onCabinetFocus);
+    document.removeEventListener('visibilitychange', this.onCabinetVisibility);
     setConsentMenuLinks(false);
     // Whatever comes next (game over, victory, the menu again) is clickable.
     setVampireCursorVisible(true);
