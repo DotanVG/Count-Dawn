@@ -20,6 +20,7 @@ export interface TouchCallbacks {
   onTapAttack(worldX: number, worldY: number): void;
   /** Pause button. */
   onPause(): void;
+  onControls?(): void;
 }
 
 /**
@@ -41,6 +42,7 @@ export interface TouchCallbacks {
  */
 export class TouchControls {
   private moveVec = { x: 0, y: 0 };
+  private heldActions = new Map<number, number>();
   private joyGlow: Phaser.GameObjects.Arc;
   private base: Phaser.GameObjects.Arc;
   private innerRing: Phaser.GameObjects.Arc;
@@ -133,19 +135,24 @@ export class TouchControls {
     });
 
     // Strike button: one press, one strike toward the nearest hunter.
-    this.makeButton(GAME_WIDTH - 130, GAME_HEIGHT - 140, 72, '⚔', () => {
+    this.makeButton(GAME_WIDTH - 130, GAME_HEIGHT - 140, 72, '⚔', (pointer) => {
       this.autoAttackPressed = true;
+      this.setAction(pointer.id, 1);
     });
     // Bat dash, tucked above and inside the strike button.
-    this.makeButton(GAME_WIDTH - 250, GAME_HEIGHT - 96, 52, '🦇', () => {
+    this.makeButton(GAME_WIDTH - 250, GAME_HEIGHT - 96, 52, '🦇', (pointer) => {
       this.dashPressed = true;
+      this.setAction(pointer.id, 2);
     });
     // Ultimate: above and to the right of the strike button (not directly
     // above it, which is the dash's spot) — hidden until Wrath is charged.
     // Far enough up-and-right that its 42px radius clears the strike
     // button's 72px one by a comfortable margin (they used to overlap).
-    const ult = this.makeButton(GAME_WIDTH - 70, GAME_HEIGHT - 270, 42, '⚡', () => {
-      if (this.ultimateAvailable) this.ultimatePressed = true;
+    const ult = this.makeButton(GAME_WIDTH - 70, GAME_HEIGHT - 270, 42, '⚡', (pointer) => {
+      if (this.ultimateAvailable) {
+        this.ultimatePressed = true;
+        this.setAction(pointer.id, 4);
+      }
     });
     this.ultButton = ult.circle;
     this.ultButtonLabel = ult.text;
@@ -231,6 +238,25 @@ export class TouchControls {
     else this.ultButton.disableInteractive();
   }
 
+  getButtonMask(): number {
+    let mask = 0;
+    for (const action of this.heldActions.values()) mask |= action;
+    return this.ultimateAvailable ? mask : mask & ~4;
+  }
+
+  reset(): void {
+    this.heldActions.clear();
+    this.autoAttackPressed = false;
+    this.dashPressed = false;
+    this.ultimatePressed = false;
+    this.releaseJoystick();
+  }
+
+  private setAction(id: number, bit: number): void {
+    this.heldActions.set(id, bit);
+    this.callbacks.onControls?.();
+  }
+
   getMove(): { x: number; y: number } {
     return this.moveVec;
   }
@@ -259,6 +285,7 @@ export class TouchControls {
     }
 
     // Otherwise: strike toward the tap point, exactly like a PC left-click.
+    this.setAction(pointer.id, 1);
     this.callbacks.onTapAttack(pointer.worldX, pointer.worldY);
   }
 
@@ -277,10 +304,18 @@ export class TouchControls {
     this.thumbGlyph.setPosition(thumbX, thumbY);
     const mag = clamped / travelRadius;
     this.moveVec = { x: nx * mag, y: ny * mag };
+    this.callbacks.onControls?.();
   }
 
   private onUp(pointer: Phaser.Input.Pointer): void {
-    if (pointer.id !== this.joyPointerId) return;
+    const actionReleased = this.heldActions.delete(pointer.id);
+    if (pointer.id === this.joyPointerId) this.releaseJoystick();
+    else if (!actionReleased) return;
+    this.callbacks.onControls?.();
+  }
+
+  private releaseJoystick(): void {
+    if (this.joyPointerId < 0) return;
     this.joyPointerId = -1;
     this.moveVec = { x: 0, y: 0 };
     this.thumb.setPosition(this.base.x, this.base.y);

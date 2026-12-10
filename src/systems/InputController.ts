@@ -32,8 +32,9 @@ export class InputController {
 
   /** Latched on a click, consumed once by GameScene — one click, one strike. */
   private mouseAttackPressed = false;
+  private mouseAttackHeld = false;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene, onControls?: () => void) {
     const kb = scene.input.keyboard;
     if (!kb) throw new Error('Keyboard input plugin is unavailable');
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, () => {
@@ -42,7 +43,15 @@ export class InputController {
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
       this.pointerSeen = true;
       this.mouseAttackPressed = true;
+      this.mouseAttackHeld = true;
+      onControls?.();
     });
+    const releaseStrike = (pointer: Phaser.Input.Pointer) => {
+      this.mouseAttackHeld = pointer.buttons !== 0;
+      onControls?.();
+    };
+    scene.input.on(Phaser.Input.Events.POINTER_UP, releaseStrike);
+    scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, releaseStrike);
     this.keys = {
       up: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W),
       down: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
@@ -56,6 +65,12 @@ export class InputController {
       // Space, freed up now that it no longer auto-attacks (see consumeMouseAttackPressed).
       ultimate: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
     };
+    if (onControls) {
+      for (const key of Object.values(this.keys)) {
+        key.on('down', onControls);
+        key.on('up', onControls);
+      }
+    }
   }
 
   /** Normalized movement direction. */
@@ -93,6 +108,17 @@ export class InputController {
     // the first frame after the cinematic.
     this.keys.dash.reset();
     this.keys.ultimate.reset();
+  }
+
+  getButtonMask(): number {
+    return Number(this.mouseAttackHeld) |
+      (Number(this.keys.dash.isDown) << 1) | (Number(this.keys.ultimate.isDown) << 2);
+  }
+
+  clearHeldInput(): void {
+    this.mouseAttackHeld = false;
+    this.discardBufferedActions();
+    for (const key of Object.values(this.keys)) key.reset();
   }
 
   /** Shift, edge-triggered: holding it must not chain dashes on every frame. */
