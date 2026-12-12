@@ -570,18 +570,19 @@ export class GameScene extends Phaser.Scene {
       .text(cx, 630, 'START NIGHT', {
         fontFamily: FONT,
         fontSize: '34px',
-        color: '#0d0716',
-        backgroundColor: '#c9a7ff',
-        padding: { x: 30, y: 12 },
+        color: '#f0b7bd',
+        // 84 world pixels gives >=44 CSS pixels at 844x390 FIT scale.
+        padding: { x: 30, y: 24 },
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
-    start.on('pointerover', () => start.setBackgroundColor('#e8ddff'));
-    start.on('pointerout', () => start.setBackgroundColor('#c9a7ff'));
+    const startFrame = this.add.nineslice(cx, 630, 'menu-start-frame', undefined, start.width, start.height, 16, 16, 16, 16);
+    start.on('pointerover', () => startFrame.setTint(0xffdddd));
+    start.on('pointerout', () => startFrame.clearTint());
     start.on('pointerdown', () => this.startIntro());
 
     this.tweens.add({
-      targets: start,
+      targets: [start, startFrame],
       scale: { from: 1, to: 1.05 },
       duration: 800,
       yoyo: true,
@@ -589,7 +590,7 @@ export class GameScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    this.menuUi = this.add.container(0, 0, [dim, cover, tagline, controls, start]).setDepth(DEPTHS.menu);
+    this.menuUi = this.add.container(0, 0, [dim, cover, tagline, controls, startFrame, start]).setDepth(DEPTHS.menu);
 
     this.input.keyboard?.once('keydown-ENTER', () => this.startIntro());
 
