@@ -9,14 +9,14 @@ import { VictoryScene } from '../scenes/VictoryScene';
 
 /**
  * Phaser configuration: stable 1280x720 internal world, FIT-scaled to the
- * window, pixel-art rendering, top-down Arcade physics (no gravity).
+ * window, per-texture Count filtering, top-down Arcade physics (no gravity).
  * GameScene doubles as the main menu, so there is no separate menu scene.
  */
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game-root',
   backgroundColor: COLORS.nightSky,
-  pixelArt: true,
+  pixelArt: false,
   roundPixels: true,
   scale: {
     mode: Phaser.Scale.FIT,

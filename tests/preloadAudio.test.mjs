@@ -15,6 +15,7 @@ function setup() {
     '../utils/assetKeys': assetKeys,
     '../data/audioManifest': manifest,
     '../utils/animations': { createCharacterAnimations() {} },
+    '../utils/countAnimations': { COUNT_SHEETS: [], countTexture() {} },
     '../utils/placeholderTextures': { createPlaceholderTextures() {} },
     '../ui/RunDebrief': { preloadEndScreen() {} },
   }, { console: { warn: message => warnings.push(message) } });

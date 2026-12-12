@@ -1,19 +1,9 @@
 /**
  * Every texture / animation / audio key used by the game, in one place.
  * Character art: Romi's Count, CraftPix free packs for everyone else (see
- * README credits). Frames are 64x64.
+ * README credits). Count/bat cells are 96x96; hunters are 64x64.
  */
 export const TEXTURES = {
-  /**
-   * The Count (Romi's art) — rows: 0=down(front), 1=up(back), 2=left, 3=right.
-   *
-   * There is no walk sheet and no hurt sheet, because there are no drawings
-   * for them and nothing ever played them: the Count runs or stands, and a hit
-   * on him is told by the damage flash, not by a pose.
-   */
-  vampireIdle: 'vampire-idle',
-  vampireRun: 'vampire-run',
-  vampireAttack: 'vampire-attack',
   /**
    * Effects-only layer from the CraftPix vampire pack's attack sheet: a blood
    * skull that forms and bursts into a star. It is the last thing left of the
@@ -22,15 +12,6 @@ export const TEXTURES = {
    * he casts.
    */
   vampireAttackMagic: 'vampire-attack-magic',
-  /** Fall (0-2), burning (3-4), ash (5-6). See ANIMS / animations.ts. */
-  vampireDeath: 'vampire-death',
-  /**
-   * The bite — his REGULAR attack, and the only one of his moves Romi drew as a
-   * real sequence: drop into a lunge, head back, drive it home, come up
-   * grinning. `vampireAttack` above is the rear-up-and-roar, kept as the
-   * SPECIAL for a later iteration (the BeatEmPie lightning goes on it).
-   */
-  vampireBite: 'vampire-bite',
   /**
    * Everyone Romi drew who walks on two legs and dies to the Count. All four
    * are one 2x4 sheet rather than a sheet per action, because two frames per
@@ -106,15 +87,7 @@ export const TEXTURES = {
   bloodSpray: 'blood-spray',
   bloodGore1: 'blood-gore-1',
   bloodGore2: 'blood-gore-2',
-  /**
-   * Bat form (Romi's art) — a 2-frame 64x64 flap. Replaces the vampire sprite
-   * for the dash and the coffin fly-in/fly-out (see Player.setBatForm), and is
-   * the sheet the future summonable bat minions will use too.
-   *
-   * Drawn facing RIGHT with no directional rows: mirror with flipX for left,
-   * which is why there is no animKey('bat', ...) family — one animation,
-   * ANIMS.batFly, covers every direction.
-   */
+  /** Native 96px bat strip; one animation, left mirrors right. */
   bat: 'bat',
   /** Romi's droplet, the one the Count actually drinks. */
   blood: 'tex-blood',
@@ -147,11 +120,14 @@ export type Dir4 = 'down' | 'up' | 'left' | 'right';
 export type CharacterKey = 'vampire' | 'pilgrim' | 'huntress' | 'farmer' | 'priest';
 
 /**
- * `death` is the fall alone — the three frames a hunter's kill earns. `sunburn`
+ * `death` is the fall alone — the five frames a hunter's kill earns. `sunburn`
  * is the fall PLUS the burning and ash frames, and belongs only to being caught
  * by the sunrise.
  */
-export type VampireAction = 'idle' | 'run' | 'bite' | 'attack' | 'death' | 'sunburn';
+export type VampireAction =
+  | 'idle' | 'run' | 'bite' | 'attack' | 'hurt'
+  | 'transform_to_bat' | 'transform_from_bat' | 'bat_fly'
+  | 'death' | 'sunburn';
 export type HunterAction = 'idle' | 'walk' | 'run' | 'attack' | 'hurt' | 'death';
 
 /** Directional animation key, e.g. animKey('vampire', 'walk', 'left'). */
