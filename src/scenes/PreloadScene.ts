@@ -19,6 +19,7 @@ export class PreloadScene extends Phaser.Scene {
 
   preload(): void {
     preloadEndScreen(this);
+    this.load.image('menu-start-frame', 'assets/ui/endscreen/button_primary_9slice.png');
     this.loadFailed = false;
     // A missing SFX must not brick boot. AudioDirector already no-ops a key
     // that never landed in the cache; images and sheets still fail the load.
