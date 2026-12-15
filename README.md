@@ -8,6 +8,20 @@
 
 Count Dawn runs in the browser with no account or install, on desktop and on mobile. The countdown to dawn is always ticking and always on screen.
 
+## FAQ
+
+**What is Count Dawn?**
+A free vampire survival game you play in the browser. You hunt waves of human hunters, collect blood, defeat their leaders and get back to your coffin before sunrise.
+
+**Do I need to install anything?**
+No. It runs in any modern browser with no account, on desktop or on a phone held in landscape.
+
+**How do I play?**
+Move with WASD or the arrow keys, aim with the mouse, click to strike, press Shift to bat dash and Space for the Ultimate when Wrath is full. On touch, use the joystick and the on-screen buttons.
+
+**Who made it?**
+Count Dawn was made for GMTK Game Jam 2026 by [Dotan Veretzky](https://dotanv.vercel.app) (design, programming, game architecture), Romi Elbom (art), Noam Ouzana (music and sound) and Abed Kadry (design and playtesting).
+
 ## The Night
 
 The castle great hall **is** the main menu. Press START and the coffin opens; the Count spirals out of it as a bat and lands in the middle of the floor.
