@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { consentRegion, type Box } from './layout.ts';
+import { canvasFrame, clipToCanvas, consentRegion, menuBoardAnchor, type Box } from './layout.ts';
 import { resultSave } from './client.ts';
 import { scoreStats } from './rules.ts';
 import { normalizeName } from './nickname.ts';
@@ -20,37 +20,59 @@ function motion(root: HTMLElement): void {
   })) root.style.setProperty(`--cd-${name}-ms`, `${value}ms`);
   root.style.setProperty('--cd-press-scale', String(END_SCREEN.buttonPressScale));
 }
+/** Phaser scale resize, visual-viewport changes, and DOM insertions. Caller removes its own node. */
+function observeLayout(scene: Phaser.Scene, layout: (resize: ResizeObserver) => void): () => void {
+  let frame = 0, stopped = false;
+  let resize: ResizeObserver | undefined;
+  const afterFit = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => { if (!stopped && resize) layout(resize); });
+  };
+  const observer = new MutationObserver(afterFit);
+  resize = new ResizeObserver(afterFit);
+  scene.scale.on('resize', afterFit);
+  window.visualViewport?.addEventListener('resize', afterFit); window.visualViewport?.addEventListener('scroll', afterFit);
+  observer.observe(document.body, { childList: true }); layout(resize);
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    scene.scale.off('resize', afterFit);
+    window.visualViewport?.removeEventListener('resize', afterFit); window.visualViewport?.removeEventListener('scroll', afterFit);
+    observer.disconnect(); resize?.disconnect(); cancelAnimationFrame(frame);
+  };
+}
 /** Keep the DOM and Phaser in one consent-safe, letterboxed rectangle. */
 export function watchLayout(scene: Phaser.Scene, root: HTMLElement, region: HTMLElement, onLayout?: (area: Box) => void): () => void {
-  let frame = 0;
-  const layout = () => {
+  const layout = (resize: ResizeObserver) => {
     const banner = document.querySelector('.dvc-bar');
     const box = banner instanceof HTMLElement ? banner.getBoundingClientRect() : null;
     const viewport = window.visualViewport;
     const area = consentRegion(viewport?.width ?? window.innerWidth, viewport?.height ?? window.innerHeight, box);
     const offset = viewport?.offsetTop ?? 0; area.top += offset; area.bottom += offset;
-    const canvas = scene.game.canvas.getBoundingClientRect();
-    if (canvas.width > 0 && canvas.height > 0) {
-      area.left = Math.max(area.left, canvas.left); area.right = Math.min(area.right, canvas.right);
-      area.top = Math.max(area.top, canvas.top); area.bottom = Math.min(area.bottom, canvas.bottom);
-    }
-    region.style.left = `${area.left}px`; region.style.top = `${area.top}px`;
-    region.style.width = `${Math.max(0, area.right - area.left)}px`; region.style.height = `${Math.max(0, area.bottom - area.top)}px`;
-    root.classList.toggle('cd-compact', area.bottom - area.top < 500 || area.right - area.left < 900);
-    onLayout?.(area); if (banner) resize.observe(banner);
+    const fitted = clipToCanvas(area, canvasFrame(scene.game.canvas.getBoundingClientRect()));
+    region.style.left = `${fitted.left}px`; region.style.top = `${fitted.top}px`;
+    region.style.width = `${Math.max(0, fitted.right - fitted.left)}px`; region.style.height = `${Math.max(0, fitted.bottom - fitted.top)}px`;
+    root.classList.toggle('cd-compact', fitted.bottom - fitted.top < 500 || fitted.right - fitted.left < 900);
+    onLayout?.(fitted); if (banner) resize.observe(banner);
   };
-  const afterFit = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(layout); };
-  const observer = new MutationObserver(afterFit), resize = new ResizeObserver(afterFit);
-  scene.scale.on('resize', afterFit);
-  window.visualViewport?.addEventListener('resize', afterFit); window.visualViewport?.addEventListener('scroll', afterFit);
-  observer.observe(document.body, { childList: true }); layout();
-  const stop = () => {
-    scene.scale.off('resize', afterFit);
-    window.visualViewport?.removeEventListener('resize', afterFit); window.visualViewport?.removeEventListener('scroll', afterFit);
-    observer.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); root.remove();
-  };
+  const unwatch = observeLayout(scene, layout);
+  const stop = () => { unwatch(); root.remove(); };
   scene.events.once('shutdown', stop);
   return () => { scene.events.off('shutdown', stop); stop(); };
+}
+let safeProbe: HTMLElement | null = null;
+function safeInsets(): { top: number; left: number } {
+  if (!safeProbe?.isConnected) {
+    safeProbe = document.createElement('div');
+    safeProbe.setAttribute('aria-hidden', 'true');
+    safeProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)';
+    document.body.append(safeProbe);
+  }
+  const style = getComputedStyle(safeProbe);
+  return { top: Number.parseFloat(style.paddingTop) || 0, left: Number.parseFloat(style.paddingLeft) || 0 };
+}
+function clearSafeProbe(): void {
+  safeProbe?.remove(); safeProbe = null;
 }
 function trap(root: HTMLElement, close: () => void) {
   root.addEventListener('keydown', event => {
@@ -133,8 +155,22 @@ export function openBoard(scene: Phaser.Scene, options: BoardOptions = {}): () =
 export function mountMenuBoard(scene: Phaser.Scene): () => void {
   let closeBoard: (() => void) | undefined;
   const root = button('Leaderboard', () => { closeBoard?.(); closeBoard = openBoard(scene); });
-  root.className = 'cd-online cd-menu-board'; root.id = 'cd-menu-board'; document.body.append(root);
-  const cleanup = () => { root.remove(); closeBoard?.(); }; scene.events.once('shutdown', cleanup);
+  root.className = 'cd-online cd-menu-board'; root.id = 'cd-menu-board';
+  const place = (resize: ResizeObserver) => {
+    resize.observe(scene.game.canvas); resize.observe(root);
+    const frame = canvasFrame(scene.game.canvas.getBoundingClientRect());
+    if (!frame) return;
+    const anchor = menuBoardAnchor(frame, safeInsets(), { width: root.offsetWidth, height: root.offsetHeight });
+    root.style.top = `${anchor.top}px`; root.style.left = `${anchor.left}px`;
+  };
+  document.body.append(root);
+  const unwatch = observeLayout(scene, place);
+  let closed = false;
+  const cleanup = () => {
+    if (closed) return;
+    closed = true; unwatch(); root.remove(); clearSafeProbe(); closeBoard?.();
+  };
+  scene.events.once('shutdown', cleanup);
   return () => { scene.events.off('shutdown', cleanup); cleanup(); };
 }
 export interface ResultOptions {
