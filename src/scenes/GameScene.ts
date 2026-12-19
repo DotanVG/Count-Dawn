@@ -31,7 +31,7 @@ import {
   TAGLINE_SENTENCES,
 } from '../game/constants';
 import { EVENTS } from '../game/events';
-import { isTouchDevice } from '../game/device';
+import { isCabinetEmbed, isTouchDevice } from '../game/device';
 import { setVampireCursorVisible } from '../game/vampireCursor';
 import { Player } from '../entities/Player';
 import { Hunter, BASIC_LOOKS, PILGRIM_LOOK, HUNTRESS_LOOK } from '../entities/Hunter';
@@ -48,6 +48,7 @@ import { BloodPickup } from '../entities/BloodPickup';
 import { Coffin } from '../entities/Coffin';
 import { InputController } from '../systems/InputController';
 import { cabinetParentOrigin, createCabinetPublisher } from '../systems/ArcadeControlsMirror';
+import { createCabinetReceiver } from '../systems/CabinetReceiver';
 import { CombatSystem } from '../systems/CombatSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { CountdownSystem } from '../systems/CountdownSystem';
@@ -184,12 +185,15 @@ export class GameScene extends Phaser.Scene {
   private touch: TouchControls | null = null;
   private cabinet: ReturnType<typeof createCabinetPublisher> | null = null;
   private cabinetHasFocus = true;
+  private cabinetReceiver: ReturnType<typeof createCabinetReceiver> | null = null;
+  private readonly onCabinetInput = (event: MessageEvent) => this.cabinetReceiver?.receive(event, performance.now());
   private readonly onCabinetFocus = () => { this.cabinetHasFocus = true; };
   private readonly onCabinetBlur = () => {
     this.cabinetHasFocus = false;
     this.clearCabinet();
   };
   private readonly clearCabinet = () => {
+    this.cabinetReceiver?.clear();
     if (!this.cabinet) return;
     this.touch?.reset();
     this.inputController?.clearHeldInput();
@@ -313,6 +317,10 @@ export class GameScene extends Phaser.Scene {
     if (cabinetEnabled) {
       this.cabinet = createCabinetPublisher(document.referrer, true,
         (message, origin) => window.parent.postMessage(message, origin));
+      if (isCabinetEmbed()) this.cabinetReceiver = createCabinetReceiver(window.parent, document.referrer, true,
+        () => (this.phase === 'menu' || this.phase === 'intro' || this.phase === 'playing') &&
+          !this.scene.isPaused() && !document.hidden);
+      window.addEventListener('message', this.onCabinetInput);
       window.addEventListener('blur', this.onCabinetBlur);
       window.addEventListener('focus', this.onCabinetFocus);
       document.addEventListener('visibilitychange', this.onCabinetVisibility);
@@ -388,6 +396,10 @@ export class GameScene extends Phaser.Scene {
     // The opening cinematic has a hunter walking in, and hunters only move
     // when something pursues them — without this he would stand off-screen
     // where he spawned and the Count would strike thin air.
+    if (this.phase === 'menu' && ((this.cabinetReceiver?.read(performance.now()).pressed ?? 0) & 1)) {
+      this.startIntro();
+      return;
+    }
     if (this.phase === 'intro') {
       // Delta belongs to the scene clock: it stops for both an explicit pause
       // and Phaser's focus-loss pause. Keeping the cinematic clock on the same
@@ -468,36 +480,41 @@ export class GameScene extends Phaser.Scene {
   // ── Per-device control routing ──────────────────────────────────────────
 
   private updatePlayerControl(): void {
+    const cabinet = this.cabinetReceiver?.read(performance.now());
+    const cabinetMoving = Boolean(cabinet?.x || cabinet?.y);
+    const cabinetPressed = cabinet?.pressed ?? 0;
     if (this.isTouch && this.touch) {
-      const mv = this.touch.getMove();
-      this.publishCabinet(mv, this.touch.getButtonMask());
+      const mv = cabinetMoving && cabinet ? { x: cabinet.x, y: -cabinet.y } : this.touch.getMove();
+      this.publishCabinet(mv, this.touch.getButtonMask() | (cabinet?.buttons ?? 0));
       // Face the direction of travel; taps/strikes override at strike time.
       if (mv.x !== 0 || mv.y !== 0) {
         this.player.aimAt(this.player.x + mv.x * 100, this.player.y + mv.y * 100);
       }
-      if (this.touch.consumeDashPressed()) this.player.tryDash(mv.x, mv.y);
+      if (this.touch.consumeDashPressed() || (cabinetPressed & 2)) this.player.tryDash(mv.x, mv.y);
       this.player.move(mv.x, mv.y);
       // Edge-triggered: one press, one strike — holding the button down must
       // not auto-fire on every frame it stays pressed.
-      if (this.touch.consumeAutoAttackPressed()) {
+      if (this.touch.consumeAutoAttackPressed() || (cabinetPressed & 1)) {
         this.autoAttackNearest();
       }
-      if (this.touch.consumeUltimatePressed()) this.tryUseUltimate();
+      if (this.touch.consumeUltimatePressed() || (cabinetPressed & 4)) this.tryUseUltimate();
       return;
     }
 
-    const move = this.inputController.getMoveVector();
-    this.publishCabinet(move, this.inputController.getButtonMask());
+    const move = cabinetMoving && cabinet ? { x: cabinet.x, y: -cabinet.y } : this.inputController.getMoveVector();
+    this.publishCabinet(move, this.inputController.getButtonMask() | (cabinet?.buttons ?? 0));
     // Only once the mouse has actually been somewhere. Before that its world
     // position is the hall's top-left corner, and aiming there would spin the
     // Count out of the landing pose he was handed over in.
-    if (this.inputController.hasAimPoint) {
+    if (cabinetMoving) {
+      this.player.aimAt(this.player.x + move.x * 100, this.player.y + move.y * 100);
+    } else if (this.inputController.hasAimPoint) {
       const aim = this.inputController.getAimPoint();
       this.player.aimAt(aim.x, aim.y);
     }
 
     // Dash first: it takes over the velocity that move() would otherwise set.
-    if (this.inputController.isDashJustPressed()) this.player.tryDash(move.x, move.y);
+    if (this.inputController.isDashJustPressed() || (cabinetPressed & 2)) this.player.tryDash(move.x, move.y);
     this.player.move(move.x, move.y);
 
     // Edge-triggered: a click lands one strike. Holding the button down used
@@ -507,7 +524,8 @@ export class GameScene extends Phaser.Scene {
       this.combat.tryAttack(this.getAttackTargets());
     }
 
-    if (this.inputController.isUltimateJustPressed()) this.tryUseUltimate();
+    if (cabinetPressed & 1) this.autoAttackNearest();
+    if (this.inputController.isUltimateJustPressed() || (cabinetPressed & 4)) this.tryUseUltimate();
   }
 
   /** Mobile's ⚔ button: turn toward the nearest living hunter and strike, once per press. */
@@ -771,7 +789,7 @@ export class GameScene extends Phaser.Scene {
       ui.add([hold, label, pause, pauseLabel]);
     } else {
       const label = this.add
-        .text(GAME_WIDTH / 2, GAME_HEIGHT - 48, 'HOLD SPACE TO SKIP INTRO', {
+        .text(GAME_WIDTH / 2, GAME_HEIGHT - 48, this.cabinetReceiver ? 'HOLD SPACE OR THIRD ARCADE BUTTON TO SKIP INTRO' : 'HOLD SPACE TO SKIP INTRO', {
           fontFamily: FONT,
           fontSize: '20px',
           color: '#ffffff',
@@ -835,9 +853,10 @@ export class GameScene extends Phaser.Scene {
   /** Advance only while the relevant control is continuously held. */
   private updateIntroSkip(delta: number): void {
     if (!this.introControls || this.introSkipTriggered) return;
-    const held = this.isTouch
+    const cabinetHeld = Boolean((this.cabinetReceiver?.read(performance.now()).buttons ?? 0) & 4);
+    const held = cabinetHeld || (this.isTouch
       ? this.introSkipPointerId >= 0
-      : (this.introSkipKey?.isDown ?? false);
+      : (this.introSkipKey?.isDown ?? false));
     this.introSkipHoldMs = held
       ? Math.min(CINEMATIC.skipHoldMs, this.introSkipHoldMs + Math.max(0, delta))
       : 0;
@@ -2859,6 +2878,9 @@ export class GameScene extends Phaser.Scene {
   private cleanup(): void {
     this.cabinet?.clear(performance.now());
     this.cabinet = null;
+    this.cabinetReceiver?.clear();
+    this.cabinetReceiver = null;
+    window.removeEventListener('message', this.onCabinetInput);
     window.removeEventListener('blur', this.onCabinetBlur);
     window.removeEventListener('focus', this.onCabinetFocus);
     document.removeEventListener('visibilitychange', this.onCabinetVisibility);
