@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import { gameConfig } from './config';
+import { isCabinetEmbed } from './device';
 import { installFullscreenButton } from './fullscreen';
 import { installOrientationGate } from './orientation';
 import { installVampireCursor } from './vampireCursor';
 import { gameSettings } from '../data/gameSettings';
 
-if (location.hostname === 'count-dawn.vercel.app') {
+if (!isCabinetEmbed() && location.hostname === 'count-dawn.vercel.app') {
   const beforeSend = <T extends { url: string }>(event: T): T => ({
     ...event, url: location.origin + location.pathname,
   });

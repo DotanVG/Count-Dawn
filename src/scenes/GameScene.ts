@@ -367,7 +367,10 @@ export class GameScene extends Phaser.Scene {
 
     // Strict check: Phaser keeps the previous start()'s data when none is
     // passed, so a stale { autostart: true } must not skip the menu.
-    if (data?.autostart === true) {
+    if (isCabinetEmbed()) {
+      this.playCinematic = false;
+      this.startPlaying();
+    } else if (data?.autostart === true) {
       this.playCinematic = data.showOpening === true;
       this.startIntro();
     } else {
@@ -1526,6 +1529,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.beginRoundSystems();
+    if (isCabinetEmbed()) this.game.events.emit('menu-ready');
   }
 
   /** (Re)creates the per-round simulation: flow, countdown, spawner. Reused every night. */
