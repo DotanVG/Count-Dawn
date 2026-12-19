@@ -5,7 +5,8 @@ import { EventEmitter } from 'node:events';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
-function boot() {
+function boot(cabinet = false, production = false) {
+  let trackers = 0;
   const events = new EventEmitter();
   const messages = [];
   const alerts = [];
@@ -24,7 +25,9 @@ function boot() {
         config.callbacks.preBoot(this);
       }
     } },
-    '@vercel/analytics': {}, '@vercel/speed-insights': {},
+    '@vercel/analytics': {inject() { trackers++; }},
+    '@vercel/speed-insights': {injectSpeedInsights() { trackers++; }},
+    './device': { isCabinetEmbed: () => cabinet },
     './config': { gameConfig: {} },
     './fullscreen': { installFullscreenButton() {} },
     './orientation': { installOrientationGate() {} },
@@ -33,14 +36,14 @@ function boot() {
   };
   runInNewContext(outputText, {
     exports: {}, require: name => dependencies[name],
-    location: { hostname: 'localhost' },
+    location: { hostname: production ? 'count-dawn.vercel.app' : 'localhost' },
     window: { parent: { postMessage: (...args) => messages.push(args) } },
     document: {
       createElement: () => ({ setAttribute() {} }),
       getElementById: () => ({ append: message => alerts.push(message) }),
     },
   });
-  return { events, messages, alerts, constructions };
+  return { events, messages, alerts, constructions, trackers };
 }
 
 test('boot is immediate but iframe ready waits for the original menu, once', () => {
@@ -59,4 +62,26 @@ test('critical preload failure shows recovery text without falsely marking the i
   assert.deepEqual(game.messages, []);
   assert.equal(game.alerts.length, 1);
   assert.match(game.alerts[0].textContent, /could not load.*Reload/);
+});
+
+test('trusted cabinet blocks both production analytics injectors', () => {
+  assert.equal(boot(false, true).trackers, 2);
+  assert.equal(boot(true, true).trackers, 0);
+});
+
+test('trusted cabinet does not load either consent bootstrap script', () => {
+  const source = readFileSync(new URL('../src/game/privacyBootstrap.ts', import.meta.url), 'utf8')
+    .replace('import.meta.env.BASE_URL', "'/'");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  });
+  for (const cabinet of [false, true]) {
+    const scripts = [];
+    runInNewContext(outputText, {
+      exports: {}, require: () => ({ isCabinetEmbed: () => cabinet }),
+      document: { createElement: () => ({}), head: { append: script => scripts.push(script) } },
+    });
+    assert.deepEqual(scripts.map(({ src, async }) => [src, async]),
+      cabinet ? [] : [['/analytics.js', false], ['/consent.js', false]]);
+  }
 });
