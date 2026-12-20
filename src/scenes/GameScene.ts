@@ -592,8 +592,8 @@ export class GameScene extends Phaser.Scene {
         fontFamily: FONT,
         fontSize: '34px',
         color: '#f0b7bd',
-        // 84 world pixels gives >=44 CSS pixels at 844x390 FIT scale.
-        padding: { x: 30, y: 24 },
+        // At the compact 1/2 scale the tap target must still be >=44 CSS pixels.
+        padding: { x: 30, y: 28 },
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
