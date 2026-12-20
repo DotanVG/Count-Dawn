@@ -2,6 +2,12 @@
 
 # Count Dawn 🧛🌅
 
+<!-- deployment-links:begin -->
+[![Open Production](https://img.shields.io/badge/Production-111827?style=for-the-badge&logo=vercel)](https://count-dawn.vercel.app/) [![Open Staging](https://img.shields.io/badge/Staging-2563eb?style=for-the-badge&logo=vercel)](https://count-dawn-git-staging-dotanvgs-projects.vercel.app/)
+
+Staging requires authorized Vercel access.
+<!-- deployment-links:end -->
+
 **GMTK Game Jam submission — theme: "Countdown".** A reverse horde survival game: you are the monster. Hunt the humans who came to kill you, drink enough of them to matter, put down whatever they sent to lead the mob, and be back in your coffin before the sun finishes rising.
 
 [Play Count Dawn](https://count-dawn.vercel.app) | [Itch.io](https://dotanv.itch.io/count-dawn) | [Source](https://github.com/DotanVG/Count-Dawn)
