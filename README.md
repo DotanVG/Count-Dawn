@@ -6,6 +6,8 @@
 [![Open Production](https://img.shields.io/badge/Production-111827?style=for-the-badge&logo=vercel)](https://count-dawn.vercel.app/) [![Open Staging](https://img.shields.io/badge/Staging-2563eb?style=for-the-badge&logo=vercel)](https://count-dawn-git-staging-dotanvgs-projects.vercel.app/)
 
 Staging requires authorized Vercel access.
+
+Also playable on: [![Play on itch.io](https://img.shields.io/badge/itch.io-FA5C5C?style=flat-square&logo=itchdotio&logoColor=white)](https://dotanv.itch.io/count-dawn) [![Play on Kamario](https://img.shields.io/badge/Kamario-6D28D9?style=flat-square)](https://kamario.games/play/count-dawn/)
 <!-- deployment-links:end -->
 
 **GMTK Game Jam submission — theme: "Countdown".** A reverse horde survival game: you are the monster. Hunt the humans who came to kill you, drink enough of them to matter, put down whatever they sent to lead the mob, and be back in your coffin before the sun finishes rising.
