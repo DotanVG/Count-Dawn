@@ -6,7 +6,7 @@
 // the portal build keeps the values in memory instead: they are filled from
 // Bridge storage before the game loads and written back through Bridge
 // (see playgama.ts). Nothing in the portal build touches browser storage.
-import { IS_PLAYGAMA } from './target.ts';
+import { IS_PLAYGAMA } from './target.js';
 
 export interface SaveStore {
   getItem(key: string): string | null;
