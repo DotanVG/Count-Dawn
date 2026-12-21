@@ -202,7 +202,7 @@ export class TouchControls {
   private drawIcon(icon: IconName, x: number, y: number, r: number): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics().setDepth(DEPTHS.hud + 11).setScrollFactor(0);
     g.fillStyle(ICON_COLOR, 0.95);
-    for (const shape of placeIcon(icon, x, y, r)) g.fillPoints(shape, true);
+    for (const shape of placeIcon(icon, x, y, r)) g.fillPoints(shape.map(({ x: px, y: py }) => new Phaser.Math.Vector2(px, py)), true);
     return g;
   }
 
