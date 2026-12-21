@@ -1,7 +1,7 @@
 import { copyFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import { playgamaHtml } from './scripts/playgama-html.mjs';
+import { BACKDROP_PATH, playgamaHtml } from './scripts/playgama-html.mjs';
 
 const PLAYGAMA_OUT_DIR = 'dist-playgama';
 
@@ -24,6 +24,8 @@ function playgamaBuild() {
       rmSync(resolve(PLAYGAMA_OUT_DIR, 'assets/RAW'), { recursive: true, force: true });
       // Bridge loads its config from next to index.html (Bridge required step 1).
       copyFileSync(resolve('playgama/playgama-bridge-config.json'), resolve(PLAYGAMA_OUT_DIR, 'playgama-bridge-config.json'));
+      // Brick wall behind the 16:9 picture in square or tall windows (1.6.8).
+      copyFileSync(resolve('playgama/backdrop.png'), resolve(PLAYGAMA_OUT_DIR, BACKDROP_PATH));
     },
   };
 }
