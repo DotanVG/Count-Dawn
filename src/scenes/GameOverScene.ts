@@ -6,6 +6,7 @@ import { mountResult } from '../leaderboard/panel';
 import type { RunSummary } from '../types/game';
 import { RunDebrief } from '../ui/RunDebrief';
 import { END_SCREEN } from '../ui/endScreenConfig';
+import { notifyRunEnded } from '../platform/runHooks';
 
 export class GameOverScene extends Phaser.Scene {
   private debrief!: RunDebrief;
@@ -21,6 +22,7 @@ export class GameOverScene extends Phaser.Scene {
     const audio = getAudioDirector(this);
     audio.playMainTitle();
     audio.enterMenuMode();
+    notifyRunEnded();
 
     this.debrief = new RunDebrief(this, summary, () => result.reveal());
     let exiting = false;

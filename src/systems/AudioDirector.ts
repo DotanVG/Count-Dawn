@@ -16,6 +16,7 @@ import {
 } from '../data/audioManifest';
 import { MusicStateMachine, musicKeyForState, musicStateForKey } from './MusicStateMachine';
 import type { MusicState } from './MusicStateMachine';
+import { saveStore } from '../platform/saveStore';
 
 /**
  * Phaser's BaseSound type does not declare `volume`, but every concrete
@@ -694,7 +695,7 @@ export class AudioDirector {
 
 function loadBalance(): AudioBalanceConfig {
   try {
-    const raw = window.localStorage.getItem(AUDIO_BALANCE_STORAGE_KEY);
+    const raw = saveStore.getItem(AUDIO_BALANCE_STORAGE_KEY);
     return normalizeBalance(raw === null ? null : JSON.parse(raw));
   } catch {
     // Private mode, a disabled storage quota, or unparsable data: defaults.
@@ -704,7 +705,7 @@ function loadBalance(): AudioBalanceConfig {
 
 function saveBalance(balance: AudioBalanceConfig): void {
   try {
-    window.localStorage.setItem(AUDIO_BALANCE_STORAGE_KEY, JSON.stringify(balance));
+    saveStore.setItem(AUDIO_BALANCE_STORAGE_KEY, JSON.stringify(balance));
   } catch {
     // Persisting is a convenience; failing to persist must not break audio.
   }

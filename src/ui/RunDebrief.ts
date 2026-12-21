@@ -4,6 +4,9 @@ import { scoreStats } from '../leaderboard/rules';
 import type { Box } from '../leaderboard/layout';
 import type { RunSummary } from '../types/game';
 import { END_LANES, END_SCREEN as C, easeOut, laneTiming } from './endScreenConfig';
+import { isTouchDevice } from '../game/device';
+import { LOCAL_BEST_SCORE } from '../platform/target';
+import { recordBestScore, scoreLabelText } from '../platform/bestScore';
 
 const ASSETS = 'assets/ui/endscreen/';
 const GLYPHS = '0123456789,.x:';
@@ -146,9 +149,13 @@ export class RunDebrief {
     this.statSuffix = ['kills', 'nights', 'blood', 'survived'].map(label => this.text(label, 12, C.colors.muted).setVisible(false));
     this.statLabels = ['Total kills', 'Nights survived', 'Blood drained', 'Time survived'].map(label => this.text(label, 16, C.colors.muted));
     this.finalNight = this.text('', 16, C.colors.muted).setBackgroundColor('#0d0716').setPadding(4, 2);
-    this.scoreLabel = this.text('Final score', 20, C.colors.heading, true);
+    // The portal build has no online leaderboard, so it keeps a best score of its own.
+    const scoreLabel = LOCAL_BEST_SCORE ? scoreLabelText(recordBestScore(this.totals.score)) : 'Final score';
+    this.scoreLabel = this.text(scoreLabel, 20, C.colors.heading, true);
     this.score = new PixelNumber(scene, true); this.container.add(this.score.container); this.score.set(0);
-    this.hint = this.text('Tap, click or press Space to reveal your reckoning', 16, C.colors.muted);
+    // No keyboard hint on touch screens (Playgama 1.4.7).
+    const hint = isTouchDevice() ? 'Tap to reveal your reckoning' : 'Click or press Space to reveal your reckoning';
+    this.hint = this.text(hint, 16, C.colors.muted);
     this.narrative = this.text('The night takes its toll.', 24, C.colors.heading, true);
     this.burst = scene.add.sprite(0, 0, 'es-blood-burst').setVisible(false); this.container.add(this.burst);
     this.burst.on('animationcomplete', () => this.burst.setVisible(false));
