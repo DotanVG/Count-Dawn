@@ -5,6 +5,7 @@ import { scoreStats } from './rules.ts';
 import { normalizeName } from './nickname.ts';
 import { END_SCREEN } from '../ui/endScreenConfig.ts';
 import type { RunSummary } from '../types/game.ts';
+import { ONLINE_LEADERBOARD } from '../platform/target.ts';
 import './panel.css';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
@@ -153,6 +154,7 @@ export function openBoard(scene: Phaser.Scene, options: BoardOptions = {}): () =
   trap(root, close); all.focus(); void load(); return close;
 }
 export function mountMenuBoard(scene: Phaser.Scene): () => void {
+  if (!ONLINE_LEADERBOARD) return () => {};
   let closeBoard: (() => void) | undefined;
   const root = button('Leaderboard', () => { closeBoard?.(); closeBoard = openBoard(scene); });
   root.className = 'cd-online cd-menu-board'; root.id = 'cd-menu-board';
@@ -212,13 +214,14 @@ export function mountResult(scene: Phaser.Scene, summary: RunSummary, restart: (
   };
   const nav = node('nav', '', 'cd-actions'); nav.setAttribute('aria-label', 'Run actions');
   const restartButton = button('Restart', () => { if (options.canRestart?.() ?? ready) restart(); }); restartButton.className = 'cd-restart';
-  nav.append(restartButton, button('Menu', menu), button('Leaderboard', showBoard));
+  nav.append(restartButton, button('Menu', menu));
+  if (ONLINE_LEADERBOARD) nav.append(button('Leaderboard', showBoard));
   region.append(card, nav); root.append(region); document.body.append(root, corner);
   const render = () => {
     if (!active || root.classList.contains('cd-exiting')) return;
     const loading = save.phase === 'saving'; corner.hidden = !loading;
     if (loading) corner.replaceChildren(node('span', '', 'cd-spinner'), node('span', 'Saving…'));
-    card.hidden = !ready || declined || totals.score === 0; root.dataset.ready = String(ready);
+    card.hidden = !ONLINE_LEADERBOARD || !ready || declined || totals.score === 0; root.dataset.ready = String(ready);
     input.disabled = loading || save.phase === 'saved';
     submit.disabled = loading || save.phase === 'saved' || (save.phase === 'failed' && !save.result?.retry);
     submit.textContent = loading ? 'Saving…' : save.phase === 'saved' ? 'Saved' : save.result?.retry ? 'Retry' : 'Save';
@@ -242,9 +245,9 @@ export function mountResult(scene: Phaser.Scene, summary: RunSummary, restart: (
   const reveal = () => {
     if (!active) return;
     const firstReveal = !ready; ready = true; render();
-    if (firstReveal && input.value && totals.score > 0 && !declined) save.start(input.value);
+    if (ONLINE_LEADERBOARD && firstReveal && input.value && totals.score > 0 && !declined) save.start(input.value);
   };
   document.documentElement.dataset.cdResult = 'true'; scene.events.once('shutdown', cleanup);
-  if (ready && input.value && totals.score > 0) save.start(input.value);
+  if (ONLINE_LEADERBOARD && ready && input.value && totals.score > 0) save.start(input.value);
   return Object.assign(cleanup, { reveal });
 }
