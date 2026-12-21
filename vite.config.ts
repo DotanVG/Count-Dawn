@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import { playgamaHtml } from './scripts/playgama-html.mjs';
 
 const PLAYGAMA_OUT_DIR = 'dist-playgama';
@@ -10,10 +10,10 @@ const PLAYGAMA_OUT_DIR = 'dist-playgama';
  * portal build in dist-playgama/. It never touches dist/, which stays the
  * Vercel and itch.io build.
  */
-function playgamaBuild(): Plugin {
+function playgamaBuild() {
   return {
     name: 'count-dawn-playgama',
-    transformIndexHtml: { order: 'pre', handler: (html) => playgamaHtml(html) },
+    transformIndexHtml: { order: 'pre', handler: playgamaHtml },
     closeBundle() {
       // Google Analytics and the cookie banner ship from public/, which Vite
       // copies as-is. Portals forbid third-party analytics, so drop them.
