@@ -112,7 +112,8 @@ test('boot order: Bridge, language, device, saves, game with progress, then game
   const bridge = fakeBridge([], { device: { type: 'tablet' } });
   const game = fakeGame();
   const listeners = {};
-  const doc = { visibilityState: 'visible', documentElement: { lang: '' }, addEventListener: (t, cb) => { listeners[t] = cb; } };
+  const attrs = {};
+  const doc = { visibilityState: 'visible', documentElement: { lang: '', setAttribute: (k, v) => { attrs[k] = v; } }, addEventListener: (t, cb) => { listeners[t] = cb; } };
   let loadedAfter = [];
   await startPlaygama(
     async () => { loadedAfter = [...bridge.calls]; return game; },
@@ -123,6 +124,7 @@ test('boot order: Bridge, language, device, saves, game with progress, then game
   assert.deepEqual(loadedAfter, ['initialize', 'get:3', 'message:in_game_loading_started', 'progress:0']);
   assert.equal(doc.documentElement.lang, 'en');
   assert.equal(platformSaysTouch(), true, 'a tablet gets touch controls');
+  assert.equal(attrs['data-cd-touch'], 'yes');
   notifyLoadProgress(0.5); notifyLoadProgress(1);
   assert.deepEqual(bridge.calls.slice(-2), ['progress:50', 'progress:99'], '100 waits for the menu');
   assert.ok(!bridge.calls.includes('message:game_ready'));
@@ -280,4 +282,10 @@ test('touch buttons get drawn icons on portals instead of emoji (Playgama 4.3.2)
   const controls = read('src/ui/TouchControls.ts');
   assert.match(controls, /DRAWN_TOUCH_ICONS \? this\.drawIcon\(icon, x, y, r\)/);
   for (const name of ['strike', 'dash', 'ultimate', 'pause']) assert.match(controls, new RegExp(`'${name}', `));
+});
+
+test('the portal page hides the rotate overlay when Bridge says desktop', () => {
+  const out = playgamaHtml(read('index.html'));
+  assert.match(out, /html\[data-cd-touch="no"\] #rotate-overlay \{ display: none !important; \}/);
+  assert.match(read('src/game/orientation.ts'), /platformSaysTouch\(\) \?\? coarsePointerQuery\.matches/);
 });
