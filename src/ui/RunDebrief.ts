@@ -7,6 +7,7 @@ import { END_LANES, END_SCREEN as C, easeOut, laneTiming } from './endScreenConf
 import { isTouchDevice } from '../game/device';
 import { LOCAL_BEST_SCORE } from '../platform/target';
 import { recordBestScore, scoreLabelText } from '../platform/bestScore';
+import { laneLabelLayout, scoreLabelY } from './endScreenLayout';
 
 const ASSETS = 'assets/ui/endscreen/';
 const GLYPHS = '0123456789,.x:';
@@ -243,14 +244,15 @@ export class RunDebrief {
     this.rules.forEach((rule, i) => rule.setPosition(margin + laneW * (i === 0 ? 2.5 : 6.5), groupY + (tiny ? 12 : 20)).setSize(laneW * (i === 0 ? 5 : 3) - 18, 1));
     this.spriteScale = tiny ? 1 : this.boardOpen ? 2 : 3;
     this.footY = this.tight ? 98 : h * (tiny ? 0.37 : 0.435); this.plaqueY = this.tight ? 100 : h * (tiny ? 0.395 : 0.475);
+    const statY = this.tight ? 165 : h * (tiny ? 0.585 : 0.665);
     this.lanes.forEach((lane, i) => {
       const x = Math.round(margin + laneW * (i + 0.5));
       lane.sprite.setX(x).setScale(this.spriteScale);
       lane.plaque.setPosition(x, Math.round(this.plaqueY)).setSize(Math.round(Math.max(32, Math.min(128, laneW - (tiny ? 8 : 16)))), tiny ? 32 : 56);
       lane.digits.container.setPosition(x, Math.round(this.plaqueY + (tiny ? 16 : 28))).setScale(tiny || this.boardOpen ? 1 : 2);
-      lane.label.setPosition(x, this.snapWorld(this.plaqueY + (tiny ? 43 : 76))).setFontSize(this.tight ? 10 : tiny ? 12 : this.boardOpen ? 13 : 16);
+      const label = laneLabelLayout(this.plaqueY, statY, tiny, this.tight, this.tight ? 10 : tiny ? 12 : this.boardOpen ? 13 : 16);
+      lane.label.setPosition(x, this.snapWorld(label.y)).setFontSize(label.fontSize);
     });
-    const statY = this.tight ? 165 : h * (tiny ? 0.585 : 0.665);
     this.strip.setPosition(w / 2, statY).setSize(w - Math.max(12, margin * 2), this.tight ? 20 : tiny ? 24 : 64);
     this.stats.forEach((stat, i) => stat.container.setPosition(this.snapWorld(w * (i + 0.5) / 4), this.snapWorld(statY - (tiny ? 0 : 9))).setScale(this.crispScale(tiny ? 1 : 2)));
     this.statSuffix.forEach(label => label.setFontSize(this.tight ? 10 : 12));
@@ -264,10 +266,12 @@ export class RunDebrief {
       .setPosition(w / 2, h * 0.745).setFontSize(tiny ? 11 : 16);
     if (tiny) this.finalNight.setPosition(w * 0.23, h * 0.655).setText(`Final night: ${this.summary.bloodCollected}/${this.summary.bloodTarget} blood · ${this.summary.timeSurvivedSeconds}s`);
     const scoreX = this.boardOpen && !tiny ? w / 2 : w * 0.27;
-    this.scoreLabel.setPosition(scoreX, this.tight ? 182 : h * (tiny ? 0.70 : 0.79)).setFontSize(this.tight ? 11 : tiny ? 14 : 20);
+    const scoreLabelFont = this.tight ? 11 : tiny ? 14 : 20;
     const digits = this.totals.score.toLocaleString('en-US').length;
     this.scoreScale = Math.max(1, Math.min(this.tight ? 1 : tiny ? 3 : 3, Math.floor(w * (this.boardOpen ? 0.8 : 0.43) / (digits * 10 + 2))));
-    this.score.container.setPosition(this.tight ? w / 2 : scoreX, this.tight ? 199 : h * (tiny ? 0.795 : 0.836)).setScale(this.scoreScale);
+    const scoreY = this.tight ? 199 : h * (tiny ? 0.795 : 0.836);
+    this.scoreLabel.setPosition(scoreX, scoreLabelY(this.tight ? 182 : h * (tiny ? 0.70 : 0.79), scoreY, this.scoreScale, scoreLabelFont)).setFontSize(scoreLabelFont);
+    this.score.container.setPosition(this.tight ? w / 2 : scoreX, scoreY).setScale(this.scoreScale);
     if (this.tight) this.scoreLabel.setX(w / 2);
     this.burst.setPosition(scoreX, this.score.container.y).setScale(tiny ? 2 : 4);
     this.narrative.setPosition(this.width / 2, h * 0.70).setFontSize(tiny ? 18 : 24);
@@ -334,3 +338,4 @@ export class RunDebrief {
     this.score.container.setScale(this.scoreScale * punch);
   }
 }
+

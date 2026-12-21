@@ -220,6 +220,7 @@ test('the memory save store reports changes only when something changed', () => 
 test('best score is kept and only goes up', () => {
   const store = createMemoryStore();
   assert.deepEqual(recordBestScore(0, store), { best: 0, isNew: false });
+  assert.equal(scoreLabelText({ best: 0, isNew: false }), 'Final score', 'no "best 0"');
   assert.deepEqual(recordBestScore(1200, store), { best: 1200, isNew: true });
   assert.equal(store.getItem(BEST_SCORE_STORAGE_KEY), '1200');
   assert.deepEqual(recordBestScore(800, store), { best: 1200, isNew: false });

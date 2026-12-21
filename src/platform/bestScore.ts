@@ -21,5 +21,6 @@ export function recordBestScore(score: number, store: SaveStore = saveStore): Be
 
 /** The line above the final score on the end screen. */
 export function scoreLabelText(result: BestScore): string {
-  return result.isNew ? 'Final score - new best!' : `Final score - best ${result.best}`;
+  if (result.isNew) return 'Final score - new best!';
+  return result.best > 0 ? `Final score - best ${result.best}` : 'Final score';
 }
