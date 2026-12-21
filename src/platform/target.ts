@@ -17,3 +17,6 @@ export const ESC_PAUSES = !IS_PLAYGAMA;
 
 /** Portals get a best score kept on the device (Bridge storage) in place of the online board. */
 export const LOCAL_BEST_SCORE = IS_PLAYGAMA;
+
+/** Portals reject emoji used as icons (Playgama 4.3.2), so touch buttons get drawn icons there. */
+export const DRAWN_TOUCH_ICONS = IS_PLAYGAMA;

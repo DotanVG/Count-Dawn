@@ -261,3 +261,22 @@ test('the end screen shows no keyboard hint on touch screens', () => {
   assert.match(debrief, /isTouchDevice\(\) \? 'Tap to reveal your reckoning'/);
   assert.doesNotMatch(debrief, /Tap, click or press Space/);
 });
+
+test('touch buttons get drawn icons on portals instead of emoji (Playgama 4.3.2)', async () => {
+  const { iconPolygons, placeIcon } = await import('../src/ui/touchIcons.ts');
+  const { DRAWN_TOUCH_ICONS } = await import('../src/platform/target.ts');
+  assert.equal(DRAWN_TOUCH_ICONS, false, 'the site keeps its glyphs');
+  for (const name of ['strike', 'dash', 'ultimate', 'pause']) {
+    const shapes = iconPolygons(name);
+    assert.ok(shapes.length > 0, name);
+    for (const shape of shapes) {
+      assert.ok(shape.length >= 3, `${name} shapes are polygons`);
+      for (const { x, y } of shape) assert.ok(Math.hypot(x, y) <= 0.9, `${name} stays inside its button`);
+    }
+  }
+  const [bolt] = placeIcon('ultimate', 100, 50, 10);
+  assert.deepEqual(bolt[0], { x: 101.6, y: 43.8 });
+  const controls = read('src/ui/TouchControls.ts');
+  assert.match(controls, /DRAWN_TOUCH_ICONS \? this\.drawIcon\(icon, x, y, r\)/);
+  for (const name of ['strike', 'dash', 'ultimate', 'pause']) assert.match(controls, new RegExp(`'${name}', `));
+});
