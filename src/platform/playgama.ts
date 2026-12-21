@@ -1,7 +1,7 @@
 import { GAME_SETTINGS_STORAGE_KEY } from '../data/gameSettings.ts';
 import { AUDIO_BALANCE_STORAGE_KEY } from '../data/audioBalance.ts';
 import { BEST_SCORE_STORAGE_KEY } from './bestScore.ts';
-import { setPlatformDeviceType } from './deviceType.ts';
+import { platformSaysTouch, setPlatformDeviceType } from './deviceType.ts';
 import { setLoadProgressHook, setRunEndedHook } from './runHooks.ts';
 
 /** The slice of the Playgama Bridge SDK (window.bridge) this game uses. */
@@ -135,7 +135,7 @@ interface PlaygamaWindow {
 
 interface PlaygamaDocument {
   visibilityState: string;
-  documentElement?: { lang: string };
+  documentElement?: { lang: string; setAttribute?(name: string, value: string): void };
   addEventListener(type: 'visibilitychange', listener: () => void): void;
 }
 
@@ -163,6 +163,10 @@ export async function startPlaygama(
     const language = pickLanguage(bridge.platform.language);
     if (doc.documentElement) doc.documentElement.lang = language;
     setPlatformDeviceType(bridge.device?.type);
+    // The rotate-device overlay is CSS; this lets the portal page hide it on
+    // desktops whatever their pointer reports (see playgama-html.mjs).
+    const touch = platformSaysTouch();
+    if (touch !== null) doc.documentElement?.setAttribute?.('data-cd-touch', touch ? 'yes' : 'no');
     try { await hydrateSaves(bridge, store); } catch { /* Start with defaults. */ }
     bridge.platform.sendMessage('in_game_loading_started');
     bridge.setGameLoadingProgress?.(0);

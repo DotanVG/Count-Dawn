@@ -112,7 +112,8 @@ test('boot order: Bridge, language, device, saves, game with progress, then game
   const bridge = fakeBridge([], { device: { type: 'tablet' } });
   const game = fakeGame();
   const listeners = {};
-  const doc = { visibilityState: 'visible', documentElement: { lang: '' }, addEventListener: (t, cb) => { listeners[t] = cb; } };
+  const attrs = {};
+  const doc = { visibilityState: 'visible', documentElement: { lang: '', setAttribute: (k, v) => { attrs[k] = v; } }, addEventListener: (t, cb) => { listeners[t] = cb; } };
   let loadedAfter = [];
   await startPlaygama(
     async () => { loadedAfter = [...bridge.calls]; return game; },
@@ -123,6 +124,7 @@ test('boot order: Bridge, language, device, saves, game with progress, then game
   assert.deepEqual(loadedAfter, ['initialize', 'get:3', 'message:in_game_loading_started', 'progress:0']);
   assert.equal(doc.documentElement.lang, 'en');
   assert.equal(platformSaysTouch(), true, 'a tablet gets touch controls');
+  assert.equal(attrs['data-cd-touch'], 'yes');
   notifyLoadProgress(0.5); notifyLoadProgress(1);
   assert.deepEqual(bridge.calls.slice(-2), ['progress:50', 'progress:99'], '100 waits for the menu');
   assert.ok(!bridge.calls.includes('message:game_ready'));
@@ -220,6 +222,7 @@ test('the memory save store reports changes only when something changed', () => 
 test('best score is kept and only goes up', () => {
   const store = createMemoryStore();
   assert.deepEqual(recordBestScore(0, store), { best: 0, isNew: false });
+  assert.equal(scoreLabelText({ best: 0, isNew: false }), 'Final score', 'no "best 0"');
   assert.deepEqual(recordBestScore(1200, store), { best: 1200, isNew: true });
   assert.equal(store.getItem(BEST_SCORE_STORAGE_KEY), '1200');
   assert.deepEqual(recordBestScore(800, store), { best: 1200, isNew: false });
@@ -260,4 +263,29 @@ test('the end screen shows no keyboard hint on touch screens', () => {
   const debrief = read('src/ui/RunDebrief.ts');
   assert.match(debrief, /isTouchDevice\(\) \? 'Tap to reveal your reckoning'/);
   assert.doesNotMatch(debrief, /Tap, click or press Space/);
+});
+
+test('touch buttons get drawn icons on portals instead of emoji (Playgama 4.3.2)', async () => {
+  const { iconPolygons, placeIcon } = await import('../src/ui/touchIcons.ts');
+  const { DRAWN_TOUCH_ICONS } = await import('../src/platform/target.ts');
+  assert.equal(DRAWN_TOUCH_ICONS, false, 'the site keeps its glyphs');
+  for (const name of ['strike', 'dash', 'ultimate', 'pause']) {
+    const shapes = iconPolygons(name);
+    assert.ok(shapes.length > 0, name);
+    for (const shape of shapes) {
+      assert.ok(shape.length >= 3, `${name} shapes are polygons`);
+      for (const { x, y } of shape) assert.ok(Math.hypot(x, y) <= 0.9, `${name} stays inside its button`);
+    }
+  }
+  const [bolt] = placeIcon('ultimate', 100, 50, 10);
+  assert.deepEqual(bolt[0], { x: 101.6, y: 43.8 });
+  const controls = read('src/ui/TouchControls.ts');
+  assert.match(controls, /DRAWN_TOUCH_ICONS \? this\.drawIcon\(icon, x, y, r\)/);
+  for (const name of ['strike', 'dash', 'ultimate', 'pause']) assert.match(controls, new RegExp(`'${name}', `));
+});
+
+test('the portal page hides the rotate overlay when Bridge says desktop', () => {
+  const out = playgamaHtml(read('index.html'));
+  assert.match(out, /html\[data-cd-touch="no"\] #rotate-overlay \{ display: none !important; \}/);
+  assert.match(read('src/game/orientation.ts'), /platformSaysTouch\(\) \?\? coarsePointerQuery\.matches/);
 });

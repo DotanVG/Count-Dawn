@@ -33,5 +33,9 @@ export function playgamaHtml(html) {
   out = out.replace(entry, '<script type="module" src="/src/platform/playgamaMain.ts"></script>');
   out = out.replace('Count Dawn plays best in landscape 🦇', 'Count Dawn plays best in landscape');
   out = out.replace('<head>', `<head>\n    <script src="${BRIDGE_SCRIPT_URL}"></script>`);
+  // Bridge says the device is a desktop: never show the rotate overlay, even
+  // in a tall or square window or with a coarse pointer (Playgama 1.6.8).
+  if (!out.includes('</head>')) throw new Error('playgama-html: </head> not found');
+  out = out.replace('</head>', `    <style>html[data-cd-touch="no"] #rotate-overlay { display: none !important; }</style>\n  </head>`);
   return out;
 }

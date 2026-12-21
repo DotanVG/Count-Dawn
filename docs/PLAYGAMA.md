@@ -33,7 +33,7 @@ Playgama's requirement numbers.
 | No Esc key (1.5.2) | Esc no longer pauses in this build; P still does, and the on-screen hints say P |
 | Leaderboard only via Bridge (1.1.3) | the online leaderboard (our own `/api`) is hidden and runs are not scored online |
 | Plain file names (1.3.2) | the unused `assets/RAW/` source art (names with spaces) is left out |
-| No emoji in the interface (4.3.2) | removed from the rotate-device screen |
+| No emoji in the interface (4.3.2) | removed from the rotate-device screen; the touch buttons (strike, bat dash, Ultimate, pause) get drawn icons (`src/ui/touchIcons.ts`) in place of emoji glyphs |
 
 `scripts/verify-playgama-build.mjs` checks the built folder (Bridge first, the
 config present and valid, no GA or Vercel analytics, no outside links, plain
