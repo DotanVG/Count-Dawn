@@ -16,7 +16,7 @@ import {
 } from '../data/audioManifest';
 import { MusicStateMachine, musicKeyForState, musicStateForKey } from './MusicStateMachine';
 import type { MusicState } from './MusicStateMachine';
-import { saveStore } from '../platform/saveStore.ts';
+import { saveStore } from '../platform/saveStore';
 
 /**
  * Phaser's BaseSound type does not declare `volume`, but every concrete

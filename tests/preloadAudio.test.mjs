@@ -9,6 +9,7 @@ import { loadTsModule } from './helpers/loadTsModule.mjs';
 function setup() {
   let started = false;
   const warnings = [];
+  const progress = [];
   const { PreloadScene } = loadTsModule(new URL('../src/scenes/PreloadScene.ts', import.meta.url), {
     phaser: { Scene: class {} },
     '../game/constants': constants,
@@ -17,6 +18,7 @@ function setup() {
     '../utils/animations': { createCharacterAnimations() {} },
     '../utils/placeholderTextures': { createPlaceholderTextures() {} },
     '../ui/RunDebrief': { preloadEndScreen() {} },
+    '../platform/runHooks': { notifyLoadProgress: fraction => progress.push(fraction) },
   }, { console: { warn: message => warnings.push(message) } });
   const scene = new PreloadScene();
   scene.game = { events: new EventEmitter() };
@@ -26,7 +28,7 @@ function setup() {
   scene.preload();
   let errors = 0;
   scene.game.events.on('boot-load-error', () => errors++);
-  return { scene, warnings, started: () => started, errors: () => errors };
+  return { scene, warnings, progress, started: () => started, errors: () => errors };
 }
 
 test('optional audio failures do not prevent the preload scene from starting the game', () => {
@@ -48,4 +50,11 @@ test('a critical failure after an audio failure still blocks boot and reports on
     assert.equal(game.errors(), 1, type);
     assert.equal(game.started(), false, type);
   }
+});
+
+test('loader progress is passed on for portal loading bars', () => {
+  const { scene, progress } = setup();
+  scene.load.emit('progress', 0.25);
+  scene.load.emit('progress', 1);
+  assert.deepEqual(progress, [0.25, 1]);
 });
