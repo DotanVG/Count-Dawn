@@ -5,6 +5,9 @@
 // Playgama's self-check: Bridge loads before the game, no third-party
 // analytics, no links to other sites, no emoji in the interface.
 
+/** Brick backdrop copied into the Playgama build by vite.config.ts. */
+export const BACKDROP_PATH = 'assets/ui/playgama-backdrop.png';
+
 export const BRIDGE_SCRIPT_URL = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
 
 const REMOVALS = [
@@ -37,5 +40,8 @@ export function playgamaHtml(html) {
   // in a tall or square window or with a coarse pointer (Playgama 1.6.8).
   if (!out.includes('</head>')) throw new Error('playgama-html: </head> not found');
   out = out.replace('</head>', `    <style>html[data-cd-touch="no"] #rotate-overlay { display: none !important; }</style>\n  </head>`);
+  // The game keeps its 16:9 picture; in square or tall windows the space
+  // around it shows the castle's brick wall instead of empty bars (1.6.8).
+  out = out.replace('</head>', `    <style>#game-root { background: #0d0716 url("${BACKDROP_PATH}") repeat; background-size: 128px 64px; }</style>\n  </head>`);
   return out;
 }

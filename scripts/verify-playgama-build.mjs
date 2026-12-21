@@ -4,7 +4,7 @@
 // config shipped, no Vercel analytics and plain Latin file names.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { BRIDGE_SCRIPT_URL } from './playgama-html.mjs';
+import { BACKDROP_PATH, BRIDGE_SCRIPT_URL } from './playgama-html.mjs';
 
 const dir = process.argv[2] ?? 'dist-playgama';
 const problems = [];
@@ -36,6 +36,9 @@ if (!existsSync(configPath)) {
     problems.push('playgama-bridge-config.json is not valid JSON');
   }
 }
+
+// 1.6.8: the backdrop that fills square and tall windows ships with the build.
+if (!existsSync(join(dir, BACKDROP_PATH)) || !html.includes(BACKDROP_PATH)) problems.push(`backdrop ${BACKDROP_PATH} is missing`);
 
 let bytes = 0;
 const walk = (path) => {

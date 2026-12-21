@@ -289,3 +289,12 @@ test('the portal page hides the rotate overlay when Bridge says desktop', () => 
   assert.match(out, /html\[data-cd-touch="no"\] #rotate-overlay \{ display: none !important; \}/);
   assert.match(read('src/game/orientation.ts'), /platformSaysTouch\(\) \?\? coarsePointerQuery\.matches/);
 });
+
+test('square and tall windows show the castle brick wall around the game, not empty bars (1.6.8)', async () => {
+  const { BACKDROP_PATH } = await import('../scripts/playgama-html.mjs');
+  const out = playgamaHtml(read('index.html'));
+  assert.match(out, new RegExp(`#game-root \\{ background: #0d0716 url\\("${BACKDROP_PATH.replaceAll('.', '\\.')}"\\) repeat;`));
+  assert.ok(readFileSync(new URL('../playgama/backdrop.png', import.meta.url)).length > 0);
+  assert.match(read('vite.config.ts'), /playgama\/backdrop\.png/);
+  assert.doesNotMatch(read('index.html'), /playgama-backdrop/, 'the site page is unchanged');
+});
