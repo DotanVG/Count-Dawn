@@ -53,4 +53,6 @@ function browserStore(): SaveStore {
 
 export const memorySaves: MemorySaveStore | null = IS_PLAYGAMA ? createMemoryStore() : null;
 
-export const saveStore: SaveStore = memorySaves ?? browserStore();
+// Written as a ternary on the build flag so the portal bundle drops the
+// localStorage wrapper entirely.
+export const saveStore: SaveStore = IS_PLAYGAMA ? (memorySaves as MemorySaveStore) : browserStore();
