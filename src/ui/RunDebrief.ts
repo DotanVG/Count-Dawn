@@ -250,7 +250,9 @@ export class RunDebrief {
       lane.sprite.setX(x).setScale(this.spriteScale);
       lane.plaque.setPosition(x, Math.round(this.plaqueY)).setSize(Math.round(Math.max(32, Math.min(128, laneW - (tiny ? 8 : 16)))), tiny ? 32 : 56);
       lane.digits.container.setPosition(x, Math.round(this.plaqueY + (tiny ? 16 : 28))).setScale(tiny || this.boardOpen ? 1 : 2);
-      const label = laneLabelLayout(this.plaqueY, statY, tiny, this.tight, this.tight ? 10 : tiny ? 12 : this.boardOpen ? 13 : 16);
+      const name = END_LANES[i].label;
+      const label = laneLabelLayout(this.plaqueY, statY, tiny, this.tight, this.tight ? 10 : tiny ? 12 : this.boardOpen ? 13 : 16, name.split('\n').length);
+      lane.label.setText(label.oneLine ? name.replace('\n', ' ') : name);
       lane.label.setPosition(x, this.snapWorld(label.y)).setFontSize(label.fontSize);
     });
     this.strip.setPosition(w / 2, statY).setSize(w - Math.max(12, margin * 2), this.tight ? 20 : tiny ? 24 : 64);
