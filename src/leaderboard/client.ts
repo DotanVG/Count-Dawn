@@ -1,5 +1,6 @@
 import { GAME_VERSION, type Kind, type NightLog, type SpawnEvent, type Totals } from './rules.js';
 import { nicknameError } from './nickname.js';
+import { saveStore } from '../platform/saveStore.js';
 
 export interface Result { ok: boolean; message: string; retry: boolean; status?: number }
 export const transientStatus = (status: number): boolean => status === 429 || status >= 500;
@@ -110,7 +111,7 @@ export class SaveState {
     this.nickname=name;this.phase='saving';this.result=null;this.emit();
     void this.send(name).catch(errorResult).then(result=>{
       this.result=result;this.phase=result.ok?'saved':'failed';this.emit();
-      if(result.ok) { try{localStorage.setItem('cd.nickname',name);}catch{/* private mode */} }
+      if(result.ok) { try{saveStore.setItem('cd.nickname',name);}catch{/* private mode */} }
     });
     return true;
   }

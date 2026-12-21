@@ -7,6 +7,7 @@ import { END_SCREEN } from '../ui/endScreenConfig.ts';
 import type { RunSummary } from '../types/game.ts';
 import { ONLINE_LEADERBOARD } from '../platform/target.ts';
 import './panel.css';
+import { saveStore } from '../platform/saveStore.ts';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag); el.textContent = text; el.className = className; return el;
@@ -192,7 +193,7 @@ export function mountResult(scene: Phaser.Scene, summary: RunSummary, restart: (
   const input = node('input'); input.name = 'nickname'; input.maxLength = 32; input.setAttribute('autocomplete', 'nickname'); input.dir = 'auto';
   input.placeholder = 'Nickname';
   input.setAttribute('aria-label', 'Nickname'); input.setAttribute('enterkeyhint', 'done'); input.autocapitalize = 'off'; input.spellcheck = false;
-  try { input.value = localStorage.getItem('cd.nickname') ?? ''; } catch { /* private mode */ }
+  try { input.value = saveStore.getItem('cd.nickname') ?? ''; } catch { /* private mode */ }
   const label = node('label'); label.append(node('span', 'Nickname', 'cd-hint'), input);
   const status = node('p'); status.setAttribute('role', 'status'); status.id = 'cd-save-status'; input.setAttribute('aria-describedby', status.id);
   const submit = node('button', 'Save'); submit.type = 'submit'; submit.id = 'cd-save';

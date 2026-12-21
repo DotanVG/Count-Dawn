@@ -1,10 +1,11 @@
 // Turns index.html into the Playgama portal page. Pure string work so the
-// node tests can check it without running Vite.
+// node tests can check it without running Vite. Bridge v2 from Playgama's CDN
+// is what the Bridge setup docs recommend (requirement 1.1.1: current version).
 //
 // Playgama's self-check: Bridge loads before the game, no third-party
 // analytics, no links to other sites, no emoji in the interface.
 
-export const BRIDGE_SCRIPT_URL = 'https://bridge.playgama.com/v1/stable/playgama-bridge.js';
+export const BRIDGE_SCRIPT_URL = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
 
 const REMOVALS = [
   // Cookie banner + Google Analytics loader.

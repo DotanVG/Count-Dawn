@@ -14,3 +14,6 @@ export const ONLINE_LEADERBOARD = !IS_PLAYGAMA;
 
 /** Playgama's checklist forbids the Esc key (portals use it to leave fullscreen). P still pauses. */
 export const ESC_PAUSES = !IS_PLAYGAMA;
+
+/** Portals get a best score kept on the device (Bridge storage) in place of the online board. */
+export const LOCAL_BEST_SCORE = IS_PLAYGAMA;
