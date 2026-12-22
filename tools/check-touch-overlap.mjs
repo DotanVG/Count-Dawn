@@ -2,6 +2,7 @@
 // Starts its own dev server. Playwright is not a project dependency: install it elsewhere and
 // pass its path, as .github/workflows/ci.yml does.
 // Usage: node tools/check-touch-overlap.mjs [playwright module] [--channel chrome] [--out folder]
+/* global window, document, getComputedStyle, console, URL */
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
