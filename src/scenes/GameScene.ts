@@ -76,6 +76,7 @@ import { CastleMap, WINDOW_X_CENTERS, WINDOW_Y } from '../world/CastleMap';
 import { DawnSky } from '../world/DawnSky';
 import { HUD } from '../ui/HUD';
 import { MenuLightning } from '../ui/MenuLightning';
+import { keepPauseClear, PAUSE_BUTTON } from '../ui/pausePlacement';
 import { TOUCH_JOYSTICK, TouchControls } from '../ui/TouchControls';
 import { TEXTURES, ANIMS, AUDIO, BLOOD_DECALS, type Dir4 } from '../utils/assetKeys';
 import { VAMPIRE_SUNBURN_DURATION_MS } from '../utils/animations';
@@ -747,14 +748,15 @@ export class GameScene extends Phaser.Scene {
       this.introSkipHoldButton = hold;
       this.introSkipHoldLabel = label;
       const pause = this.add
-        .circle(GAME_WIDTH - 56, 140, 30, 0xc41e2f, 0.28)
+        .circle(PAUSE_BUTTON.x, PAUSE_BUTTON.y, PAUSE_BUTTON.radius, 0xc41e2f, 0.28)
         .setStrokeStyle(4, 0xff4d4d, 0.8)
         .setInteractive()
         .setScrollFactor(0);
       const pauseLabel = this.add
-        .text(GAME_WIDTH - 56, 140, '⏸', { fontSize: '27px' })
+        .text(PAUSE_BUTTON.x, PAUSE_BUTTON.y, '⏸', { fontSize: '27px' })
         .setOrigin(0.5)
         .setScrollFactor(0);
+      keepPauseClear(this, pause, pauseLabel);
       hold.on(
         Phaser.Input.Events.POINTER_DOWN,
         (

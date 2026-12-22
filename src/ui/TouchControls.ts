@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTHS, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { DRAWN_TOUCH_ICONS } from '../platform/target';
+import { keepPauseClear, PAUSE_BUTTON } from './pausePlacement';
 import { placeIcon, type IconName } from './touchIcons';
 
 const JOY_COLOR = 0xc41e2f;
@@ -161,8 +162,9 @@ export class TouchControls {
     this.ultButtonLabel = ult.text;
     this.ultButton.setVisible(false).disableInteractive();
     this.ultButtonLabel.setVisible(false);
-    // Mobile-only pause, below the fullscreen button.
-    this.makeButton(GAME_WIDTH - 56, 140, 30, '⏸', 'pause', () => this.callbacks.onPause());
+    // Mobile-only pause, below the fullscreen button at any screen size.
+    const pause = this.makeButton(PAUSE_BUTTON.x, PAUSE_BUTTON.y, PAUSE_BUTTON.radius, '⏸', 'pause', () => this.callbacks.onPause());
+    keepPauseClear(scene, pause.circle, pause.text, (y) => { pause.zone.y = y; });
 
     scene.input.on('pointerdown', this.onDown, this);
     scene.input.on('pointermove', this.onMove, this);
@@ -177,7 +179,11 @@ export class TouchControls {
     label: string,
     icon: IconName,
     onDown: (pointer: Phaser.Input.Pointer) => void,
-  ): { circle: Phaser.GameObjects.Arc; text: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics } {
+  ): {
+    circle: Phaser.GameObjects.Arc;
+    text: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics;
+    zone: { x: number; y: number; r: number };
+  } {
     const btn = this.scene.add
       .circle(x, y, r, JOY_COLOR, 0.28)
       .setStrokeStyle(4, THUMB_COLOR, 0.8)
@@ -194,8 +200,9 @@ export class TouchControls {
       this.flashButton(btn);
       onDown(p);
     });
-    this.controlZones.push({ x, y, r });
-    return { circle: btn, text };
+    const zone = { x, y, r };
+    this.controlZones.push(zone);
+    return { circle: btn, text, zone };
   }
 
   /** The portal build's drawn icon in place of a text glyph (see touchIcons.ts). */

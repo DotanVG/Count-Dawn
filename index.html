@@ -267,6 +267,14 @@
         transform: rotate(180deg);
       }
 
+      /* First-visit cookie box on short landscape phones: end it before the centred START NIGHT
+         button, which starts at 38% of the width. consent.js itself is shared between sites. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        html .dvc-bar {
+          max-width: min(300px, calc(38vw - 8px - max(8px, env(safe-area-inset-left, 0px))));
+        }
+      }
+
       /* Rotate-to-landscape overlay: a real DOM layer sized to the whole
          viewport, so it is large and crisp even though the Phaser canvas is
          letterboxed in portrait. Shown purely by CSS on touch + portrait; the

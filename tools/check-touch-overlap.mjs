@@ -41,19 +41,29 @@ function covered() {
     scene.children.list.forEach(visit);
     if (scene.touch) add(scene, scene.touch.base);
   }
-  for (const own of document.querySelectorAll('button, input, a[href]')) {
-    const box = own.getBoundingClientRect(), style = getComputedStyle(own);
-    if (own.closest('.visually-hidden') || !box.width || style.visibility === 'hidden') continue;
-    controls.push({ name: own.id || own.textContent.trim() || own.name, own, round: style.borderRadius === '50%',
-      left: box.left, top: box.top, width: box.width, height: box.height });
+  // An open leaderboard covers the menu on purpose: then only its own controls count.
+  const modal = document.querySelector('#cd-board');
+  if (modal) controls.length = 0;
+  for (const own of (modal ?? document).querySelectorAll('button, input, a[href]')) {
+    const style = getComputedStyle(own);
+    if (own.closest('.visually-hidden') || style.visibility === 'hidden') continue;
+    // A link that wraps has one box per line.
+    for (const { left, top, width, height } of own.getClientRects()) if (width) {
+      const radius = parseFloat(style.borderTopLeftRadius) * (style.borderTopLeftRadius.endsWith('%') ? width / 100 : 1);
+      controls.push({ name: own.id || own.textContent.trim() || own.name, own, left, top, width, height,
+        radius: Math.min(radius, width / 2, height / 2) });
+    }
   }
   const steps = 24;
-  return controls.map(({ name, own, round, left, top, width, height }) => {
+  return controls.map(({ name, own, round, radius = 0, left, top, width, height }) => {
     let points = 0, hidden = 0;
     const by = new Set();
     for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
       const u = (i / steps) * 1.96 - 0.98, v = (j / steps) * 1.96 - 0.98;
       if (round && u * u + v * v > 0.95) continue;
+      // The corner outside a rounded edge is not part of the button.
+      const cx = Math.max(0, (Math.abs(u) * width) / 2 - width / 2 + radius), cy = Math.max(0, (Math.abs(v) * height) / 2 - height / 2 + radius);
+      if (radius && Math.hypot(cx, cy) > radius - 1) continue;
       const hit = document.elementFromPoint(left + ((u + 1) / 2) * width, top + ((v + 1) / 2) * height);
       if (!hit) continue; // off screen
       points++;
