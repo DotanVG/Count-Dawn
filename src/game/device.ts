@@ -1,4 +1,5 @@
 import { cabinetParentOrigin } from '../systems/ArcadeControlsMirror.ts';
+import { platformSaysTouch } from '../platform/deviceType.ts';
 
 export function isCabinetEmbed(): boolean {
   return new URLSearchParams(window.location.search).get('cabinet') === '1' &&
@@ -12,5 +13,7 @@ export function isCabinetEmbed(): boolean {
  * desktop experience.
  */
 export function isTouchDevice(): boolean {
-  return !isCabinetEmbed() && window.matchMedia('(pointer: coarse)').matches;
+  if (isCabinetEmbed()) return false;
+  // On a portal, Bridge's device.type decides (Playgama requirement 1.5.4).
+  return platformSaysTouch() ?? window.matchMedia('(pointer: coarse)').matches;
 }

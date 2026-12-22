@@ -9,6 +9,7 @@ import { ARENA, GAME_HEIGHT, GAME_WIDTH, SCENES } from '../game/constants';
 import { isTouchDevice } from '../game/device';
 import { setVampireCursorVisible } from '../game/vampireCursor';
 import { getAudioDirector } from '../systems/AudioDirector';
+import { ESC_PAUSES } from '../platform/target';
 
 const FONT = 'Trebuchet MS, sans-serif';
 const BUTTON = '#c9a7ff';
@@ -71,7 +72,7 @@ export class PauseScene extends Phaser.Scene {
       this.mainUi,
       GAME_WIDTH / 2,
       350,
-      this.isTouch ? 'Resume' : 'Resume  (Esc / P)',
+      this.isTouch ? 'Resume' : ESC_PAUSES ? 'Resume  (Esc / P)' : 'Resume  (P)',
       () => this.resumeGame(),
     );
     this.addGuidanceBreath(resume);
@@ -182,7 +183,7 @@ export class PauseScene extends Phaser.Scene {
       if (this.settingsOpen) this.showMain();
       else this.resumeGame();
     };
-    this.input.keyboard?.on('keydown-ESC', leaveOrResume);
+    if (ESC_PAUSES) this.input.keyboard?.on('keydown-ESC', leaveOrResume);
     this.input.keyboard?.on('keydown-P', leaveOrResume);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.keyboard?.off('keydown-ESC', leaveOrResume);

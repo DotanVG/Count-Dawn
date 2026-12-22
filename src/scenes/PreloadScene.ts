@@ -5,6 +5,7 @@ import { AUDIO_MANIFEST } from '../data/audioManifest';
 import { createCharacterAnimations } from '../utils/animations';
 import { createPlaceholderTextures } from '../utils/placeholderTextures';
 import { preloadEndScreen } from '../ui/RunDebrief';
+import { notifyLoadProgress } from '../platform/runHooks';
 
 const CHAR_FRAME = { frameWidth: 64, frameHeight: 64 };
 /** Temp load key for room_bg.jpeg before chroma-keying replaces it under TEXTURES.roomBg. */
@@ -21,6 +22,8 @@ export class PreloadScene extends Phaser.Scene {
     preloadEndScreen(this);
     this.load.image('menu-start-frame', 'assets/ui/endscreen/button_primary_9slice.png');
     this.loadFailed = false;
+    // Portals show their own loading bar from this (Playgama Bridge required step 2).
+    this.load.on('progress', (fraction: number) => notifyLoadProgress(fraction));
     // A missing SFX must not brick boot. AudioDirector already no-ops a key
     // that never landed in the cache; images and sheets still fail the load.
     this.load.on('loaderror', (file: Phaser.Loader.File) => {

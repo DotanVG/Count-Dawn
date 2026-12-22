@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { SCENES } from './constants.ts';
+import { platformSaysTouch } from '../platform/deviceType.ts';
 
 /**
  * Landscape-only gate for touch devices. The visible "rotate your device"
@@ -18,7 +19,10 @@ export function installOrientationGate(game: Phaser.Game): void {
   let autoPausedGame = false;
 
   const sync = (): void => {
-    const active = coarsePointerQuery.matches && window.innerHeight > window.innerWidth;
+    // On a portal, Bridge's device type decides: a desktop in a tall or square
+    // window is never asked to rotate (Playgama 1.5.4, 1.6.8).
+    const touch = platformSaysTouch() ?? coarsePointerQuery.matches;
+    const active = touch && window.innerHeight > window.innerWidth;
 
     if (active) {
       if (game.scene.isActive(SCENES.game) && !game.scene.isPaused(SCENES.game)) {

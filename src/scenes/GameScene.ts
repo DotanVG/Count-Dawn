@@ -82,6 +82,7 @@ import { VAMPIRE_SUNBURN_DURATION_MS } from '../utils/animations';
 import { emptyRunStats } from '../types/game';
 import type { BossKind, EndCause, HunterKind, RunStats, RunSummary } from '../types/game';
 import { setConsentMenuLinks } from '../utils/consentLinks';
+import { ESC_PAUSES, ONLINE_LEADERBOARD } from '../platform/target';
 
 type Phase = 'menu' | 'intro' | 'playing' | 'transition' | 'ended';
 
@@ -574,7 +575,7 @@ export class GameScene extends Phaser.Scene {
         ]
       : [
           'Move - WASD / Arrows    Aim - Mouse    Attack - Click',
-          'Bat dash - Shift (short invulnerable burst)    Pause - Esc / P',
+          `Bat dash - Shift (short invulnerable burst)    Pause - ${ESC_PAUSES ? 'Esc / P' : 'P'}`,
           'Ultimate - Space, once the Wrath meter is full',
         ];
     const controls = this.add
@@ -1483,7 +1484,8 @@ export class GameScene extends Phaser.Scene {
 
   /** First-ever round start (from the menu): builds the HUD/touch UI that persist for the whole scene. */
   private startPlaying(): void {
-    this.scoreRun = new ScoreRun();
+    // Portal builds have no /api server, so runs are not scored online there.
+    this.scoreRun = ONLINE_LEADERBOARD ? new ScoreRun() : null;
     this.destroyIntroControls();
     this.inputController.discardBufferedActions();
     this.phase = 'playing';
@@ -2374,7 +2376,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setupPauseKeys(): void {
-    this.input.keyboard?.on('keydown-ESC', this.requestPause, this);
+    if (ESC_PAUSES) this.input.keyboard?.on('keydown-ESC', this.requestPause, this);
     this.input.keyboard?.on('keydown-P', this.requestPause, this);
   }
 

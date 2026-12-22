@@ -4,7 +4,7 @@ import tsparser from '@typescript-eslint/parser';
 
 export default [
   {
-    ignores: ['.tmp-api-out/**', 'scripts/**', 'dist/**', 'node_modules/**', 'public/**', '*.config.js', 'tests/**'],
+    ignores: ['.tmp-api-out/**', 'scripts/**', 'dist/**', 'dist-playgama/**', 'node_modules/**', 'public/**', '*.config.js', 'tests/**'],
   },
   js.configs.recommended,
   {

@@ -1,3 +1,5 @@
+import { saveStore } from '../platform/saveStore.ts';
+
 export interface GameSettingsConfig {
   /** Global palette shift for players with reduced red perception. */
   redBlindPalette: boolean;
@@ -88,8 +90,19 @@ export function compactGameSettings(
 export type GameSettingsListener = (settings: GameSettingsConfig) => void;
 
 class GameSettingsStore {
-  private settings = this.load();
+  // Read on first use, not at import: the Playgama build fills the save store
+  // from Bridge storage after this module is imported but before the game reads it.
+  private loaded: GameSettingsConfig | null = null;
   private readonly listeners = new Set<GameSettingsListener>();
+
+  private get settings(): GameSettingsConfig {
+    if (this.loaded === null) this.loaded = this.load();
+    return this.loaded;
+  }
+
+  private set settings(next: GameSettingsConfig) {
+    this.loaded = next;
+  }
 
   get(): GameSettingsConfig {
     return { ...this.settings };
@@ -120,7 +133,7 @@ class GameSettingsStore {
   private load(): GameSettingsConfig {
     if (typeof window === 'undefined') return normalizeGameSettings(null);
     try {
-      const raw = window.localStorage.getItem(GAME_SETTINGS_STORAGE_KEY);
+      const raw = saveStore.getItem(GAME_SETTINGS_STORAGE_KEY);
       return normalizeGameSettings(raw === null ? null : JSON.parse(raw));
     } catch {
       return normalizeGameSettings(null);
@@ -132,9 +145,9 @@ class GameSettingsStore {
     try {
       const compact = compactGameSettings(this.settings);
       if (compact) {
-        window.localStorage.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(compact));
+        saveStore.setItem(GAME_SETTINGS_STORAGE_KEY, JSON.stringify(compact));
       } else {
-        window.localStorage.removeItem(GAME_SETTINGS_STORAGE_KEY);
+        saveStore.removeItem(GAME_SETTINGS_STORAGE_KEY);
       }
     } catch {
       // Settings still work for this session when storage is unavailable.
