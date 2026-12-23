@@ -265,3 +265,26 @@ test('finishing a sound with two fades does not skip another active fade or thro
   assert.equal(director.fades.length, 0);
   director.destroy();
 });
+
+test('arbiter only reports a gesture block for a loaded, enabled Web Audio track', () => {
+  const { director, sound, buffers } = setup({}, []);
+  sound.locked = true;
+  sound.context = { state: 'suspended' };
+  assert.equal(director.waitingForMusicGesture, false, 'a stopped track should not prompt');
+  director.playLevelMusic();
+  assert.equal(director.waitingForMusicGesture, false, 'a track still downloading should not prompt');
+  buffers.set(AUDIO.levelMusic, {});
+  assert.equal(director.waitingForMusicGesture, true);
+  director.setMusicVolume(0);
+  assert.equal(director.waitingForMusicGesture, false, 'mute or zero volume must be respected');
+  director.setMusicVolume(1);
+  sound.context.state = 'running';
+  assert.equal(director.waitingForMusicGesture, false, 'hide immediately once the context resumes');
+  sound.context.state = 'suspended';
+  sound.locked = false;
+  assert.equal(director.waitingForMusicGesture, false, 'background interruption is not an initial autoplay lock');
+  sound.locked = true;
+  delete sound.context;
+  assert.equal(director.waitingForMusicGesture, false, 'HTML5 fallback cannot identify suspension reliably');
+  director.destroy();
+});
