@@ -121,6 +121,15 @@ export class AudioDirector {
 
   // ── Music ───────────────────────────────────────────────────────────────
 
+  /** The cabinet can explain an initial Web Audio lock without prompting muted players. */
+  get waitingForMusicGesture(): boolean {
+    const key = this.currentKey;
+    const context = (this.sound as ResumableSoundManager).context;
+    return !this.destroyed && this.sound.locked === true && context?.state === 'suspended' &&
+      key !== null && this.currentSound === null && this.exists(key) &&
+      effectiveMusicVolume(this.balance, key) > 0;
+  }
+
   get musicState(): MusicState {
     return this.machine.current;
   }
