@@ -159,6 +159,16 @@
        * Keeping it on the root means blood, particles, sprites, UI and future
        * art all receive the same treatment without per-asset maintenance.
        */
+      #game-root .cd-pixel-source { opacity: 0; }
+      #game-root .cd-pixel-presenter {
+        position: absolute;
+        display: block;
+        width: 640px;
+        height: 360px;
+        pointer-events: none;
+        image-rendering: pixelated;
+      }
+      #game-root .cd-pixel-presenter[hidden] { display: none; }
       #game-root.red-blind-palette {
         filter: hue-rotate(145deg) saturate(1.2) contrast(1.06);
       }
