@@ -74,7 +74,7 @@
 .cd-compact .cd-save-card[data-message=true] .cd-save-heading { min-height:28px; justify-content:end; }
 .cd-compact .cd-save-card[data-message=true] h2 { display:none; }
 .cd-compact .cd-save-card[data-message=true] [role=status] { position:absolute; left:14px; right:78px; top:8px; }
-.cd-compact .cd-actions { left:10%; right:10%; gap:8px; min-height:44px; }
+.cd-compact .cd-actions { left:max(10%,68px); right:10%; gap:8px; min-height:44px; }
 .cd-compact .cd-actions button { font-size:17px; padding:8px 12px; }
 .cd-compact .cd-board-panel { padding:12px 16px; gap:4px; }
 .cd-board.cd-compact h1 { font-size:24px; }
