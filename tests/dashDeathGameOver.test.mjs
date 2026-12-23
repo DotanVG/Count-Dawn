@@ -117,6 +117,8 @@ function setup() {
     '../data/audioBalance': balance,
     '../data/audioManifest': manifest,
     './MusicStateMachine': music,
+    // Saves stay in memory here, as they did when window.localStorage was missing.
+    '../platform/saveStore': { saveStore: { getItem: () => null, setItem() {}, removeItem() {} } },
   }, { Math: Object.assign(Object.create(Math), { random: () => 0 }) });
   return { director: new AudioDirector(game), sound };
 }

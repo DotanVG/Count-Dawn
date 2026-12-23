@@ -76,12 +76,15 @@ import { CastleMap, WINDOW_X_CENTERS, WINDOW_Y } from '../world/CastleMap';
 import { DawnSky } from '../world/DawnSky';
 import { HUD } from '../ui/HUD';
 import { MenuLightning } from '../ui/MenuLightning';
-import { TOUCH_JOYSTICK, TouchControls } from '../ui/TouchControls';
+import { keepPauseClear, PAUSE_BUTTON } from '../ui/pausePlacement';
+import { keepJoystickClear, TOUCH_JOYSTICK } from '../ui/joystickPlacement';
+import { TouchControls } from '../ui/TouchControls';
 import { TEXTURES, ANIMS, AUDIO, BLOOD_DECALS, type Dir4 } from '../utils/assetKeys';
 import { VAMPIRE_SUNBURN_DURATION_MS } from '../utils/animations';
 import { emptyRunStats } from '../types/game';
 import type { BossKind, EndCause, HunterKind, RunStats, RunSummary } from '../types/game';
 import { setConsentMenuLinks } from '../utils/consentLinks';
+import { ESC_PAUSES, ONLINE_LEADERBOARD } from '../platform/target';
 
 type Phase = 'menu' | 'intro' | 'playing' | 'transition' | 'ended';
 
@@ -574,7 +577,7 @@ export class GameScene extends Phaser.Scene {
         ]
       : [
           'Move - WASD / Arrows    Aim - Mouse    Attack - Click',
-          'Bat dash - Shift (short invulnerable burst)    Pause - Esc / P',
+          `Bat dash - Shift (short invulnerable burst)    Pause - ${ESC_PAUSES ? 'Esc / P' : 'P'}`,
           'Ultimate - Space, once the Wrath meter is full',
         ];
     const controls = this.add
@@ -592,8 +595,8 @@ export class GameScene extends Phaser.Scene {
         fontFamily: FONT,
         fontSize: '34px',
         color: '#f0b7bd',
-        // 84 world pixels gives >=44 CSS pixels at 844x390 FIT scale.
-        padding: { x: 30, y: 24 },
+        // At the compact 1/2 scale the tap target must still be >=44 CSS pixels.
+        padding: { x: 30, y: 28 },
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
@@ -743,17 +746,19 @@ export class GameScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setScrollFactor(0);
+      keepJoystickClear(this, hold, (dy) => { label.y += dy; });
       this.introSkipHoldButton = hold;
       this.introSkipHoldLabel = label;
       const pause = this.add
-        .circle(GAME_WIDTH - 56, 140, 30, 0xc41e2f, 0.28)
+        .circle(PAUSE_BUTTON.x, PAUSE_BUTTON.y, PAUSE_BUTTON.radius, 0xc41e2f, 0.28)
         .setStrokeStyle(4, 0xff4d4d, 0.8)
         .setInteractive()
         .setScrollFactor(0);
       const pauseLabel = this.add
-        .text(GAME_WIDTH - 56, 140, '⏸', { fontSize: '27px' })
+        .text(PAUSE_BUTTON.x, PAUSE_BUTTON.y, '⏸', { fontSize: '27px' })
         .setOrigin(0.5)
         .setScrollFactor(0);
+      keepPauseClear(this, pause, pauseLabel);
       hold.on(
         Phaser.Input.Events.POINTER_DOWN,
         (
@@ -1483,7 +1488,8 @@ export class GameScene extends Phaser.Scene {
 
   /** First-ever round start (from the menu): builds the HUD/touch UI that persist for the whole scene. */
   private startPlaying(): void {
-    this.scoreRun = new ScoreRun();
+    // Portal builds have no /api server, so runs are not scored online there.
+    this.scoreRun = ONLINE_LEADERBOARD ? new ScoreRun() : null;
     this.destroyIntroControls();
     this.inputController.discardBufferedActions();
     this.phase = 'playing';
@@ -2374,7 +2380,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setupPauseKeys(): void {
-    this.input.keyboard?.on('keydown-ESC', this.requestPause, this);
+    if (ESC_PAUSES) this.input.keyboard?.on('keydown-ESC', this.requestPause, this);
     this.input.keyboard?.on('keydown-P', this.requestPause, this);
   }
 

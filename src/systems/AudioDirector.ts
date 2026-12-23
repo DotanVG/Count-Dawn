@@ -16,6 +16,7 @@ import {
 } from '../data/audioManifest';
 import { MusicStateMachine, musicKeyForState, musicStateForKey } from './MusicStateMachine';
 import type { MusicState } from './MusicStateMachine';
+import { saveStore } from '../platform/saveStore';
 
 /**
  * Phaser's BaseSound type does not declare `volume`, but every concrete
@@ -622,14 +623,18 @@ export class AudioDirector {
    * is being torn down), and must never be a timer left running on its own.
    */
   private step(_time: number, delta: number): void {
-    for (let i = this.fades.length - 1; i >= 0; i--) {
-      const fade = this.fades[i];
+    if (this.fades.length === 0) return;
+    // Discarding a sound can remove its other fades during this tick.
+    for (const fade of this.fades.slice().reverse()) {
+      if (!this.fades.includes(fade)) continue;
       fade.elapsedMs += delta;
       const t = fade.durationMs <= 0 ? 1 : Math.min(fade.elapsedMs / fade.durationMs, 1);
       this.writeFade(fade, fade.from + (fade.to - fade.from) * t);
       if (t < 1) continue;
 
-      this.fades.splice(i, 1);
+      const index = this.fades.indexOf(fade);
+      if (index < 0) continue;
+      this.fades.splice(index, 1);
       if (fade.destroyWhenDone) this.discard(fade.sound);
     }
   }
@@ -694,7 +699,7 @@ export class AudioDirector {
 
 function loadBalance(): AudioBalanceConfig {
   try {
-    const raw = window.localStorage.getItem(AUDIO_BALANCE_STORAGE_KEY);
+    const raw = saveStore.getItem(AUDIO_BALANCE_STORAGE_KEY);
     return normalizeBalance(raw === null ? null : JSON.parse(raw));
   } catch {
     // Private mode, a disabled storage quota, or unparsable data: defaults.
@@ -704,7 +709,7 @@ function loadBalance(): AudioBalanceConfig {
 
 function saveBalance(balance: AudioBalanceConfig): void {
   try {
-    window.localStorage.setItem(AUDIO_BALANCE_STORAGE_KEY, JSON.stringify(balance));
+    saveStore.setItem(AUDIO_BALANCE_STORAGE_KEY, JSON.stringify(balance));
   } catch {
     // Persisting is a convenience; failing to persist must not break audio.
   }

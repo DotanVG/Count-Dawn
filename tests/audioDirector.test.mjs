@@ -48,6 +48,8 @@ function setup(globals = {}, entries = [[AUDIO.batSound1, {}], [AUDIO.batDashSou
     '../data/audioBalance': balance,
     '../data/audioManifest': manifest,
     './MusicStateMachine': music,
+    // Saves stay in memory here, as they did when window.localStorage was missing.
+    '../platform/saveStore': { saveStore: { getItem: () => null, setItem() {}, removeItem() {} } },
   }, { Math: Object.assign(Object.create(Math), { random: () => 0 }), ...globals });
   return { director: new AudioDirector(game), sound, buffers };
 }
@@ -243,5 +245,23 @@ test('a failed context allocation falls back once without interrupting playback'
   assert.equal(attempts, 1, 'failed allocations must not be retried on every attack');
   assert.deepEqual(sound.getAll().map(s => s.key), [AUDIO.playerAttackWhoosh, AUDIO.playerAttackWhoosh]);
   assert.equal(buffers.has(`${AUDIO.playerAttackWhoosh}--reversed`), false);
+  director.destroy();
+});
+
+test('finishing a sound with two fades does not skip another active fade or throw', () => {
+  const { director } = setup();
+  const mk = () => ({ volume: 1, destroyed: 0, stop() {}, destroy() { this.destroyed += 1; } });
+  const retiring = mk();
+  const ongoing = mk();
+  director.fade(retiring, 1, 0, 10, true);
+  director.fade(retiring, 1, 0, 10, true);
+  director.fade(ongoing, 1, 0, 20, false);
+  assert.doesNotThrow(() => director.step(0, 10));
+  assert.equal(retiring.destroyed, 1);
+  assert.equal(ongoing.volume, 0.5);
+  assert.equal(director.fades.length, 1);
+  director.step(10, 10);
+  assert.equal(ongoing.volume, 0);
+  assert.equal(director.fades.length, 0);
   director.destroy();
 });

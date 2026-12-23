@@ -11,6 +11,7 @@ function boot(cabinet = false, production = false) {
   const messages = [];
   const alerts = [];
   let constructions = 0;
+  let pixelFitInstalls = 0;
   const source = readFileSync(new URL('../src/game/main.ts', import.meta.url), 'utf8')
     .replace('import.meta.env.DEV', 'false');
   const { outputText } = ts.transpileModule(source, {
@@ -23,6 +24,7 @@ function boot(cabinet = false, production = false) {
         assert.equal(config.audio, undefined, 'use the normal Phaser audio unlock');
         this.events = events;
         config.callbacks.preBoot(this);
+        config.callbacks.postBoot(this);
       }
     } },
     '@vercel/analytics': {inject() { trackers++; }},
@@ -30,6 +32,7 @@ function boot(cabinet = false, production = false) {
     './device': { isCabinetEmbed: () => cabinet },
     './config': { gameConfig: {} },
     './fullscreen': { installFullscreenButton() {} },
+    './installPixelFit': { installPixelFit() { pixelFitInstalls++; } },
     './orientation': { installOrientationGate() {} },
     './vampireCursor': { installVampireCursor() {} },
     '../data/gameSettings': { gameSettings: { install() {} } },
@@ -43,12 +46,13 @@ function boot(cabinet = false, production = false) {
       getElementById: () => ({ append: message => alerts.push(message) }),
     },
   });
-  return { events, messages, alerts, constructions, trackers };
+  return { events, messages, alerts, constructions, trackers, pixelFitInstalls };
 }
 
 test('boot is immediate but iframe ready waits for the original menu, once', () => {
   const game = boot();
   assert.equal(game.constructions, 1);
+  assert.equal(game.pixelFitInstalls, 1);
   assert.deepEqual(game.messages, []);
   game.events.emit('menu-ready');
   game.events.emit('menu-ready');

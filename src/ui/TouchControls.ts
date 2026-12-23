@@ -1,19 +1,13 @@
 import Phaser from 'phaser';
 import { DEPTHS, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
+import { DRAWN_TOUCH_ICONS } from '../platform/target';
+import { keepJoystickClear, TOUCH_JOYSTICK } from './joystickPlacement';
+import { keepPauseClear, PAUSE_BUTTON } from './pausePlacement';
+import { placeIcon, type IconName } from './touchIcons';
 
 const JOY_COLOR = 0xc41e2f;
 const THUMB_COLOR = 0xff4d4d;
-
-/**
- * Shared by the live joystick and the opening hold-to-skip affordance so the
- * hand target does not jump between cinematic and gameplay.
- */
-export const TOUCH_JOYSTICK = Object.freeze({
-  x: 142,
-  y: GAME_HEIGHT - 150,
-  radius: 68,
-  grabRadius: 100,
-});
+const ICON_COLOR = 0xfff1f1;
 
 export interface TouchCallbacks {
   /** Tap anywhere on the playfield: strike toward that world point. */
@@ -58,7 +52,7 @@ export class TouchControls {
   private ultimatePressed = false;
   private ultimateAvailable = false;
   private ultButton!: Phaser.GameObjects.Arc;
-  private ultButtonLabel!: Phaser.GameObjects.Text;
+  private ultButtonLabel!: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics;
   /** Circular keep-out zones (buttons) where a tap must NOT trigger a strike. */
   private controlZones: { x: number; y: number; r: number }[] = [];
   /** Slow breathing pulse on the joystick while it is NOT being held — the
@@ -110,17 +104,18 @@ export class TouchControls {
 
     // Four small notches give the control a deliberate compass/socket shape
     // without adding interactive objects that could steal combat taps.
-    for (const [x, y, horizontal] of [
+    const notches = ([
       [joyX, joyY - this.radius + 8, true],
       [joyX, joyY + this.radius - 8, true],
       [joyX - this.radius + 8, joyY, false],
       [joyX + this.radius - 8, joyY, false],
-    ] as const) {
-      scene.add
+    ] as const).map(([x, y, horizontal]) => scene.add
         .rectangle(x, y, horizontal ? 15 : 3, horizontal ? 3 : 15, 0xff7180, 0.75)
         .setDepth(DEPTHS.hud + 11)
-        .setScrollFactor(0);
-    }
+        .setScrollFactor(0));
+    keepJoystickClear(scene, this.base, (dy) => {
+      for (const part of [this.joyGlow, this.innerRing, this.thumb, this.thumbGlyph, ...notches]) part.y += dy;
+    });
     // Alpha AND scale together — a fade alone read as too subtle for a
     // control nobody has touched yet to sell "come use me", the same reason
     // the coffin itself breathes by growing rather than just glowing.
@@ -135,12 +130,12 @@ export class TouchControls {
     });
 
     // Strike button: one press, one strike toward the nearest hunter.
-    this.makeButton(GAME_WIDTH - 130, GAME_HEIGHT - 140, 72, '⚔', (pointer) => {
+    this.makeButton(GAME_WIDTH - 130, GAME_HEIGHT - 140, 72, '⚔', 'strike', (pointer) => {
       this.autoAttackPressed = true;
       this.setAction(pointer.id, 1);
     });
     // Bat dash, tucked above and inside the strike button.
-    this.makeButton(GAME_WIDTH - 250, GAME_HEIGHT - 96, 52, '🦇', (pointer) => {
+    this.makeButton(GAME_WIDTH - 250, GAME_HEIGHT - 96, 52, '🦇', 'dash', (pointer) => {
       this.dashPressed = true;
       this.setAction(pointer.id, 2);
     });
@@ -148,7 +143,7 @@ export class TouchControls {
     // above it, which is the dash's spot) — hidden until Wrath is charged.
     // Far enough up-and-right that its 42px radius clears the strike
     // button's 72px one by a comfortable margin (they used to overlap).
-    const ult = this.makeButton(GAME_WIDTH - 70, GAME_HEIGHT - 270, 42, '⚡', (pointer) => {
+    const ult = this.makeButton(GAME_WIDTH - 70, GAME_HEIGHT - 270, 42, '⚡', 'ultimate', (pointer) => {
       if (this.ultimateAvailable) {
         this.ultimatePressed = true;
         this.setAction(pointer.id, 4);
@@ -158,8 +153,9 @@ export class TouchControls {
     this.ultButtonLabel = ult.text;
     this.ultButton.setVisible(false).disableInteractive();
     this.ultButtonLabel.setVisible(false);
-    // Mobile-only pause, below the fullscreen button.
-    this.makeButton(GAME_WIDTH - 56, 140, 30, '⏸', () => this.callbacks.onPause());
+    // Mobile-only pause, below the fullscreen button at any screen size.
+    const pause = this.makeButton(PAUSE_BUTTON.x, PAUSE_BUTTON.y, PAUSE_BUTTON.radius, '⏸', 'pause', () => this.callbacks.onPause());
+    keepPauseClear(scene, pause.circle, pause.text, (y) => { pause.zone.y = y; });
 
     scene.input.on('pointerdown', this.onDown, this);
     scene.input.on('pointermove', this.onMove, this);
@@ -172,15 +168,20 @@ export class TouchControls {
     y: number,
     r: number,
     label: string,
+    icon: IconName,
     onDown: (pointer: Phaser.Input.Pointer) => void,
-  ): { circle: Phaser.GameObjects.Arc; text: Phaser.GameObjects.Text } {
+  ): {
+    circle: Phaser.GameObjects.Arc;
+    text: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics;
+    zone: { x: number; y: number; r: number };
+  } {
     const btn = this.scene.add
       .circle(x, y, r, JOY_COLOR, 0.28)
       .setStrokeStyle(4, THUMB_COLOR, 0.8)
       .setDepth(DEPTHS.hud + 10)
       .setScrollFactor(0)
       .setInteractive();
-    const text = this.scene.add
+    const text = DRAWN_TOUCH_ICONS ? this.drawIcon(icon, x, y, r) : this.scene.add
       .text(x, y, label, { fontSize: `${Math.round(r * 0.9)}px` })
       .setOrigin(0.5)
       .setDepth(DEPTHS.hud + 11)
@@ -190,8 +191,17 @@ export class TouchControls {
       this.flashButton(btn);
       onDown(p);
     });
-    this.controlZones.push({ x, y, r });
-    return { circle: btn, text };
+    const zone = { x, y, r };
+    this.controlZones.push(zone);
+    return { circle: btn, text, zone };
+  }
+
+  /** The portal build's drawn icon in place of a text glyph (see touchIcons.ts). */
+  private drawIcon(icon: IconName, x: number, y: number, r: number): Phaser.GameObjects.Graphics {
+    const g = this.scene.add.graphics().setDepth(DEPTHS.hud + 11).setScrollFactor(0);
+    g.fillStyle(ICON_COLOR, 0.95);
+    for (const shape of placeIcon(icon, x, y, r)) g.fillPoints(shape.map(({ x: px, y: py }) => new Phaser.Math.Vector2(px, py)), true);
+    return g;
   }
 
   /** Brighter fill and a quick pop on press, easing back to resting — the tap actually landed. */

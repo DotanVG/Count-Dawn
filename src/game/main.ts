@@ -4,6 +4,7 @@ import { injectSpeedInsights } from '@vercel/speed-insights';
 import { gameConfig } from './config';
 import { isCabinetEmbed } from './device';
 import { installFullscreenButton } from './fullscreen';
+import { installPixelFit } from './installPixelFit';
 import { installOrientationGate } from './orientation';
 import { installVampireCursor } from './vampireCursor';
 import { gameSettings } from '../data/gameSettings';
@@ -21,6 +22,7 @@ if (!isCabinetEmbed() && location.hostname === 'count-dawn.vercel.app') {
 const game = new Phaser.Game({
   ...gameConfig,
   callbacks: {
+    postBoot: installPixelFit,
     preBoot: (game) => {
       // Signal a working menu, rather than just a constructed engine. Failed
       // preload must leave the itch wrapper's recovery timeout available.

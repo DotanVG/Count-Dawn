@@ -159,6 +159,16 @@
        * Keeping it on the root means blood, particles, sprites, UI and future
        * art all receive the same treatment without per-asset maintenance.
        */
+      #game-root .cd-pixel-source { opacity: 0; }
+      #game-root .cd-pixel-presenter {
+        position: absolute;
+        display: block;
+        width: 640px;
+        height: 360px;
+        pointer-events: none;
+        image-rendering: pixelated;
+      }
+      #game-root .cd-pixel-presenter[hidden] { display: none; }
       #game-root.red-blind-palette {
         filter: hue-rotate(145deg) saturate(1.2) contrast(1.06);
       }
@@ -265,6 +275,14 @@
         width: 8px;
         height: 8px;
         transform: rotate(180deg);
+      }
+
+      /* First-visit cookie box on short landscape phones: end it before the centred START NIGHT
+         button, which starts at 38% of the width. consent.js itself is shared between sites. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        html .dvc-bar {
+          max-width: min(300px, calc(38vw - 8px - max(8px, env(safe-area-inset-left, 0px))));
+        }
       }
 
       /* Rotate-to-landscape overlay: a real DOM layer sized to the whole

@@ -1,0 +1,10 @@
+{
+  "advertisement": {
+    "interstitial": {
+      "placementFallback": "night_end",
+      "placements": [
+        { "id": "night_end" }
+      ]
+    }
+  }
+}
