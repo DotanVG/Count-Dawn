@@ -77,7 +77,8 @@ import { DawnSky } from '../world/DawnSky';
 import { HUD } from '../ui/HUD';
 import { MenuLightning } from '../ui/MenuLightning';
 import { keepPauseClear, PAUSE_BUTTON } from '../ui/pausePlacement';
-import { TOUCH_JOYSTICK, TouchControls } from '../ui/TouchControls';
+import { keepJoystickClear, TOUCH_JOYSTICK } from '../ui/joystickPlacement';
+import { TouchControls } from '../ui/TouchControls';
 import { TEXTURES, ANIMS, AUDIO, BLOOD_DECALS, type Dir4 } from '../utils/assetKeys';
 import { VAMPIRE_SUNBURN_DURATION_MS } from '../utils/animations';
 import { emptyRunStats } from '../types/game';
@@ -745,6 +746,7 @@ export class GameScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setScrollFactor(0);
+      keepJoystickClear(this, hold, (dy) => { label.y += dy; });
       this.introSkipHoldButton = hold;
       this.introSkipHoldLabel = label;
       const pause = this.add

@@ -1,23 +1,13 @@
 import Phaser from 'phaser';
 import { DEPTHS, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { DRAWN_TOUCH_ICONS } from '../platform/target';
+import { keepJoystickClear, TOUCH_JOYSTICK } from './joystickPlacement';
 import { keepPauseClear, PAUSE_BUTTON } from './pausePlacement';
 import { placeIcon, type IconName } from './touchIcons';
 
 const JOY_COLOR = 0xc41e2f;
 const THUMB_COLOR = 0xff4d4d;
 const ICON_COLOR = 0xfff1f1;
-
-/**
- * Shared by the live joystick and the opening hold-to-skip affordance so the
- * hand target does not jump between cinematic and gameplay.
- */
-export const TOUCH_JOYSTICK = Object.freeze({
-  x: 142,
-  y: GAME_HEIGHT - 150,
-  radius: 68,
-  grabRadius: 100,
-});
 
 export interface TouchCallbacks {
   /** Tap anywhere on the playfield: strike toward that world point. */
@@ -114,17 +104,18 @@ export class TouchControls {
 
     // Four small notches give the control a deliberate compass/socket shape
     // without adding interactive objects that could steal combat taps.
-    for (const [x, y, horizontal] of [
+    const notches = ([
       [joyX, joyY - this.radius + 8, true],
       [joyX, joyY + this.radius - 8, true],
       [joyX - this.radius + 8, joyY, false],
       [joyX + this.radius - 8, joyY, false],
-    ] as const) {
-      scene.add
+    ] as const).map(([x, y, horizontal]) => scene.add
         .rectangle(x, y, horizontal ? 15 : 3, horizontal ? 3 : 15, 0xff7180, 0.75)
         .setDepth(DEPTHS.hud + 11)
-        .setScrollFactor(0);
-    }
+        .setScrollFactor(0));
+    keepJoystickClear(scene, this.base, (dy) => {
+      for (const part of [this.joyGlow, this.innerRing, this.thumb, this.thumbGlyph, ...notches]) part.y += dy;
+    });
     // Alpha AND scale together — a fade alone read as too subtle for a
     // control nobody has touched yet to sell "come use me", the same reason
     // the coffin itself breathes by growing rather than just glowing.

@@ -121,6 +121,18 @@ async function run(browser, url, { size: [width, height], fullscreen }) {
   await phase('playing');
   await page.evaluate(() => window.game.scene.getScene('GameScene').touch.setUltimateAvailable(true));
   await check('playing');
+  if (width === 568 && height === 320) {
+    await page.locator('[data-dvc="pill"]').waitFor();
+    const clearance = await page.evaluate(() => {
+      const canvas = document.querySelector('#game-root canvas').getBoundingClientRect();
+      const pill = document.querySelector('[data-dvc="pill"]').getBoundingClientRect();
+      const scene = window.game.scene.getScene('GameScene');
+      // Test the real hit area, not the transient outline of the breathing animation.
+      const scale = canvas.width / 1280;
+      return pill.top - (canvas.top + (scene.touch.base.y + 100) * scale);
+    });
+    if (clearance < 5.5) failures.push(`${tag} joystick grab-area clearance: ${clearance.toFixed(2)}px (expected 6px)`);
+  }
   await page.evaluate(() => window.game.scene.getScene('GameScene').player.takeDamage(99999));
   await page.waitForFunction(() => 'cdResult' in document.documentElement.dataset, null, { timeout: 60_000 });
   await page.waitForTimeout(3000);
