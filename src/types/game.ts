@@ -30,6 +30,8 @@ export interface RunStats {
 export interface RunSummary {
   cause: EndCause;
   scoreRun?: ScoreRun | null;
+  /** Last rendered arena for the debrief only; never saved or submitted. */
+  arenaSnapshot?: HTMLImageElement;
   /** Blood on THIS night's meter, against this night's quota. */
   bloodCollected: number;
   bloodTarget: number;

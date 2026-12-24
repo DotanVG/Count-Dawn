@@ -24,7 +24,7 @@ export class GameOverScene extends Phaser.Scene {
     audio.enterMenuMode();
     notifyRunEnded();
 
-    this.debrief = new RunDebrief(this, summary, () => result.reveal());
+    this.debrief = new RunDebrief(this, summary, (immediate) => result.reveal(immediate));
     let exiting = false;
     const leave = (restart: boolean) => {
       if (exiting) return;
@@ -48,15 +48,19 @@ export class GameOverScene extends Phaser.Scene {
       });
     const focused = () => document.activeElement instanceof HTMLInputElement
       || document.activeElement instanceof HTMLTextAreaElement
+      || document.activeElement instanceof HTMLButtonElement
       || !!document.querySelector('#cd-board');
     this.cameras.main.fadeIn(this.debrief.reducedMotion ? END_SCREEN.crossfadeMs : END_SCREEN.enterMs, 13, 7, 22);
-    const skip = () => { if (!focused() && !exiting) this.debrief.skip(); };
+    const skip = () => { if (!focused() && !exiting) {
+      if (this.debrief.finished) result.reveal(true);
+      else this.debrief.skip();
+    } };
     this.input.on('pointerdown', skip);
     const keydown = (event: KeyboardEvent) => {
       if (focused() || event.repeat || exiting) return;
       if (event.code === 'Space' || event.code === 'Enter') { event.preventDefault(); skip(); }
       if (event.code === 'KeyR' && this.debrief.canRestart) leave(true);
-      if (event.code === 'KeyM') leave(false);
+      if (event.code === 'KeyM' && document.querySelector('#cd-result[data-complete="true"]')) leave(false);
     };
     window.addEventListener('keydown', keydown);
     this.events.once('shutdown', () => { window.removeEventListener('keydown', keydown); this.input.off('pointerdown', skip); });
