@@ -2673,9 +2673,23 @@ export class GameScene extends Phaser.Scene {
       this.phase = 'ended';
       // Death by hunters: the death animation already played in takeDamage.
       this.time.delayedCall(900, () => {
-        this.scene.start(SCENES.gameOver, this.buildSummary(cause));
+        this.showGameOver(this.buildSummary(cause));
       });
     }
+  }
+
+  private showGameOver(summary: RunSummary): void {
+    let finished = false;
+    const transition = (image?: HTMLImageElement) => {
+      if (finished || !this.scene.isActive()) return;
+      finished = true;
+      fallback.remove(false);
+      this.scene.start(SCENES.gameOver, image ? { ...summary, arenaSnapshot: image } : summary);
+    };
+    const fallback = this.time.delayedCall(220, () => transition());
+    try {
+      this.game.renderer.snapshot((image) => transition(image instanceof HTMLImageElement ? image : undefined), 'image/png');
+    } catch { transition(); }
   }
 
   private buildSummary(cause: EndCause): RunSummary {
@@ -2745,7 +2759,7 @@ export class GameScene extends Phaser.Scene {
       if (settled) return;
       settled = true;
       ash.remove();
-      this.time.delayedCall(700, () => this.scene.start(SCENES.gameOver, summary));
+      this.time.delayedCall(700, () => this.showGameOver(summary));
     };
 
     this.player.once(Phaser.Animations.Events.ANIMATION_COMPLETE, toGameOver);

@@ -3,11 +3,13 @@ import { DEPTHS, GAME_WIDTH, GAME_HEIGHT } from '../game/constants';
 import { DRAWN_TOUCH_ICONS } from '../platform/target';
 import { keepJoystickClear, TOUCH_JOYSTICK } from './joystickPlacement';
 import { keepPauseClear, PAUSE_BUTTON } from './pausePlacement';
+import { installTouchGutters } from './touchGutters';
 import { placeIcon, type IconName } from './touchIcons';
 
 const JOY_COLOR = 0xc41e2f;
 const THUMB_COLOR = 0xff4d4d;
 const ICON_COLOR = 0xfff1f1;
+let firstTouchCueShown = false;
 
 export interface TouchCallbacks {
   /** Tap anywhere on the playfield: strike toward that world point. */
@@ -26,13 +28,7 @@ export interface TouchCallbacks {
  * strike in that direction (also once per tap, mirroring desktop mouse
  * clicks). Adapted from BeatEmPie.
  *
- * Two idle-vs-active tells so the controls read as alive rather than static
- * chrome: every button flashes brighter and pops on press (flashButton), and
- * the joystick breathes — grows and fades, the same "come use me" language
- * as the coffin's own idle pulse — while NOT being held, which stops dead
- * and snaps back to rest the instant a touch grabs it (joyBlinkTween) — the
- * pulse IS the "use me to move" hint, so it has no reason to keep going once
- * that has happened.
+ * Wide safe gutters optionally host the same controls without resizing the playfield.
  */
 export class TouchControls {
   private moveVec = { x: 0, y: 0 };
@@ -54,11 +50,8 @@ export class TouchControls {
   private ultButton!: Phaser.GameObjects.Arc;
   private ultButtonLabel!: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics;
   /** Circular keep-out zones (buttons) where a tap must NOT trigger a strike. */
-  private controlZones: { x: number; y: number; r: number }[] = [];
-  /** Slow breathing pulse on the joystick while it is NOT being held — the
-   *  tell that it is there to be used, not just idle chrome. Paused the
-   *  instant a touch grabs it and resumed on release. */
-  private joyBlinkTween!: Phaser.Tweens.Tween;
+  private controlZones: { x: number; y: number; r: number; enabled: boolean }[] = [];
+  private gutterActive = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -116,26 +109,13 @@ export class TouchControls {
     keepJoystickClear(scene, this.base, (dy) => {
       for (const part of [this.joyGlow, this.innerRing, this.thumb, this.thumbGlyph, ...notches]) part.y += dy;
     });
-    // Alpha AND scale together — a fade alone read as too subtle for a
-    // control nobody has touched yet to sell "come use me", the same reason
-    // the coffin itself breathes by growing rather than just glowing.
-    this.joyBlinkTween = scene.tweens.add({
-      targets: [this.joyGlow, this.base, this.innerRing, this.thumb, this.thumbGlyph],
-      alpha: { from: 1, to: 0.35 },
-      scale: { from: 1, to: 1.16 },
-      duration: 1500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
     // Strike button: one press, one strike toward the nearest hunter.
-    this.makeButton(GAME_WIDTH - 130, GAME_HEIGHT - 140, 72, '⚔', 'strike', (pointer) => {
+    const strike = this.makeButton(GAME_WIDTH - 130, GAME_HEIGHT - 140, 72, '⚔', 'strike', (pointer) => {
       this.autoAttackPressed = true;
       this.setAction(pointer.id, 1);
     });
     // Bat dash, tucked above and inside the strike button.
-    this.makeButton(GAME_WIDTH - 250, GAME_HEIGHT - 96, 52, '🦇', 'dash', (pointer) => {
+    const dash = this.makeButton(GAME_WIDTH - 250, GAME_HEIGHT - 96, 52, '🦇', 'dash', (pointer) => {
       this.dashPressed = true;
       this.setAction(pointer.id, 2);
     });
@@ -157,6 +137,53 @@ export class TouchControls {
     const pause = this.makeButton(PAUSE_BUTTON.x, PAUSE_BUTTON.y, PAUSE_BUTTON.radius, '⏸', 'pause', () => this.callbacks.onPause());
     keepPauseClear(scene, pause.circle, pause.text, (y) => { pause.zone.y = y; });
 
+    const joyParts = [this.joyGlow, this.base, this.innerRing, this.thumb, this.thumbGlyph, ...notches];
+    const gutters = installTouchGutters(scene, {
+      layout: (active) => {
+        this.gutterActive = active;
+        this.reset();
+        this.callbacks.onControls?.();
+        joyParts.forEach((part) => part.setVisible(!active));
+        for (const control of [strike, dash]) {
+          control.circle.setVisible(!active);
+          control.text.setVisible(!active);
+          control.zone.enabled = !active;
+          if (active) control.circle.disableInteractive();
+          else control.circle.setInteractive();
+        }
+      },
+      move: (x, y) => {
+        this.moveVec = { x, y };
+        this.callbacks.onControls?.();
+      },
+      action: (id, bit) => {
+        if (bit === 1) this.autoAttackPressed = true;
+        else this.dashPressed = true;
+        this.setAction(id, bit);
+      },
+      release: (id) => {
+        if (this.heldActions.delete(id)) this.callbacks.onControls?.();
+      },
+    });
+    // One cue per page play session rather than a permanently breathing stick.
+    if (!firstTouchCueShown) {
+      firstTouchCueShown = true;
+      if (gutters?.isActive()) {
+        const controls = ['move', 'strike', 'dash'] as const;
+        controls.forEach((kind) => gutters.cue(kind, true));
+        scene.time.delayedCall(1200, () => controls.forEach((kind) => gutters.cue(kind, false)));
+      } else {
+        const cues = [this.base, strike.circle, dash.circle].map((circle) => scene.add
+          .circle(circle.x, circle.y, circle.radius + 5, 0, 0)
+          .setStrokeStyle(4, 0xffc5d2, 0.9)
+          .setDepth(DEPTHS.hud + 12).setScrollFactor(0));
+        const finish = () => cues.forEach((cue) => cue.destroy());
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) scene.time.delayedCall(1200, finish);
+        else scene.tweens.add({ targets: cues, alpha: { from: 0, to: 1 }, duration: 450,
+          ease: 'Sine.easeInOut', yoyo: true, onComplete: finish });
+      }
+    }
+
     scene.input.on('pointerdown', this.onDown, this);
     scene.input.on('pointermove', this.onMove, this);
     scene.input.on('pointerup', this.onUp, this);
@@ -173,7 +200,7 @@ export class TouchControls {
   ): {
     circle: Phaser.GameObjects.Arc;
     text: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics;
-    zone: { x: number; y: number; r: number };
+    zone: { x: number; y: number; r: number; enabled: boolean };
   } {
     const btn = this.scene.add
       .circle(x, y, r, JOY_COLOR, 0.28)
@@ -191,7 +218,7 @@ export class TouchControls {
       this.flashButton(btn);
       onDown(p);
     });
-    const zone = { x, y, r };
+    const zone = { x, y, r, enabled: true };
     this.controlZones.push(zone);
     return { circle: btn, text, zone };
   }
@@ -260,6 +287,7 @@ export class TouchControls {
     this.dashPressed = false;
     this.ultimatePressed = false;
     this.releaseJoystick();
+    this.moveVec = { x: 0, y: 0 };
   }
 
   private setAction(id: number, bit: number): void {
@@ -276,22 +304,14 @@ export class TouchControls {
 
     // Joystick: a touch starting on/near the fixed base engages it.
     const joyDist = Math.hypot(pointer.x - this.base.x, pointer.y - this.base.y);
-    if (this.joyPointerId < 0 && joyDist <= TOUCH_JOYSTICK.grabRadius) {
+    if (!this.gutterActive && this.joyPointerId < 0 && joyDist <= TOUCH_JOYSTICK.grabRadius) {
       this.joyPointerId = pointer.id;
-      // Held: steady and fully lit, not blinking — the blink is the "use me"
-      // tell, and it stops making that point the moment it is in use.
-      this.joyBlinkTween.pause();
-      this.joyGlow.setAlpha(1).setScale(1);
-      this.base.setAlpha(1).setScale(1);
-      this.innerRing.setAlpha(1).setScale(1);
-      this.thumb.setAlpha(1).setScale(1);
-      this.thumbGlyph.setAlpha(1).setScale(1);
       this.onMove(pointer);
       return;
     }
 
     for (const z of this.controlZones) {
-      if (Math.hypot(pointer.x - z.x, pointer.y - z.y) <= z.r + 8) return;
+      if (z.enabled && Math.hypot(pointer.x - z.x, pointer.y - z.y) <= z.r + 8) return;
     }
 
     // Otherwise: strike toward the tap point, exactly like a PC left-click.
@@ -330,6 +350,5 @@ export class TouchControls {
     this.moveVec = { x: 0, y: 0 };
     this.thumb.setPosition(this.base.x, this.base.y);
     this.thumbGlyph.setPosition(this.base.x, this.base.y);
-    this.joyBlinkTween.resume();
   }
 }

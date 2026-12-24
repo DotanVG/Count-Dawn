@@ -172,6 +172,21 @@
       #game-root.red-blind-palette {
         filter: hue-rotate(145deg) saturate(1.2) contrast(1.06);
       }
+      #cabinet-music-hint {
+        position: fixed;
+        inset: auto auto max(6px, env(safe-area-inset-bottom)) 50%;
+        transform: translateX(-50%);
+        z-index: 11;
+        max-width: calc(100% - 16px);
+        padding: 0.25rem 0.55rem;
+        border-radius: 4px;
+        background: rgba(13, 7, 22, 0.92);
+        color: #f4e9ff;
+        font-size: 0.75rem;
+        line-height: 1.25;
+        text-align: center;
+        pointer-events: none;
+      }
       #vampire-cursor {
         --jaw-width: 30px;
         position: fixed;
@@ -376,6 +391,7 @@
     </noscript>
     <div id="game-root" role="region" aria-label="Count Dawn game" tabindex="-1">
       <div id="boot-loader">Waking the Count…</div>
+      <p id="cabinet-music-hint" role="status" hidden>Tap the game to start the music</p>
     </div>
     <button id="fullscreen-btn" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
       <span class="fs-corner tl" aria-hidden="true"></span>
