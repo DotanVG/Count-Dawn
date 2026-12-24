@@ -1,0 +1,28 @@
+.cd-gutter-control {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%);
+  display: grid; place-items: center; border-radius: 50%; border: 0;
+  padding: 0; color: #fff1f1; background: none; cursor: inherit;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.cd-gutter-control[hidden] { display: none; }
+.cd-gutter-control > span {
+  display: grid; place-items: center; border-radius: 50%; width: 100%; height: 100%;
+  background: #49152d; box-shadow: inset 0 0 0 2px #ff6a82; pointer-events: none;
+}
+.cd-gutter-control svg { width: 72%; height: 72%; fill: currentColor; }
+.cd-gutter-control[data-kind="move"] > span { width: 68%; height: 68%; background: #251329; }
+.cd-gutter-control[data-kind="move"] i {
+  display: grid; place-items: center; border-radius: 50%; width: 40%; height: 40%;
+  box-shadow: inset 0 0 0 2px #ff9aaa; background: #a23956;
+  color: #fff1f1; font: bold 12px 'Trebuchet MS', sans-serif;
+  translate: var(--thumb-x, 0) var(--thumb-y, 0);
+}
+.cd-gutter-control:active > span { background: #792642; }
+.cd-gutter-control[data-cue] > span { outline: 2px solid #ff9aaa; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cd-gutter-control[data-cue] > span { animation: cd-gutter-first-use 900ms ease-in-out both; }
+}
+@keyframes cd-gutter-first-use {
+  0%, 100% { outline-color: transparent; }
+  50% { outline-color: #ffd0d9; }
+}
