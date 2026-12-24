@@ -7,6 +7,7 @@ import { END_SCREEN } from '../ui/endScreenConfig.ts';
 import type { RunSummary } from '../types/game.ts';
 import { ONLINE_LEADERBOARD } from '../platform/target.ts';
 import './panel.css';
+import { isCabinetEmbed } from '../game/device.ts';
 import { saveStore } from '../platform/saveStore.ts';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
@@ -182,11 +183,12 @@ export interface ResultOptions {
   onLayout?: (area: Box) => void;
   onBoard?: (open: boolean) => void;
 }
-export type ResultOverlay = (() => void) & { reveal: () => void };
+export type ResultOverlay = (() => void) & { reveal: (immediate?: boolean) => void };
 /** Phaser owns presentation; the existing SaveState still owns every submission. */
 export function mountResult(scene: Phaser.Scene, summary: RunSummary, restart: () => void, menu: () => void, options: ResultOptions = {}): ResultOverlay {
   const totals = scoreStats(summary.stats), save = resultSave(summary.scoreRun ?? null, totals);
-  let ready = options.ready ?? true, declined = false, boardOpened = false, active = true;
+  let ready = options.ready ?? true, declined = false, active = true;
+  let dismissTimer: number | undefined;
   const root = node('section', '', 'cd-online cd-screen cd-result-stage'); root.id = 'cd-result'; root.setAttribute('aria-label', 'Run actions');
   motion(root);
   const region = node('div', '', 'cd-region'), card = node('form', '', 'cd-save-card'); card.id = 'cd-save-card'; card.setAttribute('aria-label', 'Save score');
@@ -200,8 +202,9 @@ export function mountResult(scene: Phaser.Scene, summary: RunSummary, restart: (
   const heading = node('div', '', 'cd-save-heading');
   const decline = button('Not now', () => { declined = true; render(); }); decline.className = 'cd-decline';
   decline.replaceChildren(node('span', 'Not now'));
-  heading.append(node('h2', 'Save your score'), decline);
-  const fields = node('div', '', 'cd-save-fields'); fields.append(label, submit); card.append(heading, fields, status);
+  heading.append(node('h2', 'Save your score'));
+  decline.hidden = !ready;
+  const fields = node('div', '', 'cd-save-fields'); fields.append(label, submit); card.append(heading, fields, status, decline);
   card.addEventListener('submit', event => { event.preventDefault(); if (ready) save.start(input.value); });
   const corner = node('div', '', 'cd-online cd-corner'); corner.id = 'cd-saving'; corner.setAttribute('role', 'status'); corner.hidden = true;
   let closeBoard: (() => void) | undefined;
@@ -215,40 +218,49 @@ export function mountResult(scene: Phaser.Scene, summary: RunSummary, restart: (
   };
   const nav = node('nav', '', 'cd-actions'); nav.setAttribute('aria-label', 'Run actions');
   const restartButton = button('Restart', () => { if (options.canRestart?.() ?? ready) restart(); }); restartButton.className = 'cd-restart';
-  nav.append(restartButton, button('Menu', menu));
-  if (ONLINE_LEADERBOARD) nav.append(button('Leaderboard', showBoard));
+  const menuButton = button('Menu', menu), boardButton = button('Leaderboard', showBoard);
+  nav.append(restartButton, menuButton);
+  if (ONLINE_LEADERBOARD) nav.append(boardButton);
   region.append(card, nav); root.append(region); document.body.append(root, corner);
   const render = () => {
     if (!active || root.classList.contains('cd-exiting')) return;
     const loading = save.phase === 'saving'; corner.hidden = !loading;
     if (loading) corner.replaceChildren(node('span', '', 'cd-spinner'), node('span', 'Saving…'));
-    card.hidden = !ONLINE_LEADERBOARD || !ready || declined || totals.score === 0; root.dataset.ready = String(ready);
+    card.hidden = !ONLINE_LEADERBOARD || !summary.scoreRun || !ready || declined || totals.score === 0 || save.phase === 'saved';
+    const finished = ready && card.hidden;
+    menuButton.hidden = boardButton.hidden = !finished;
+    root.dataset.complete = String(finished);
+    if (save.phase === 'failed') decline.hidden = false; root.dataset.ready = String(ready);
     input.disabled = loading || save.phase === 'saved';
     submit.disabled = loading || save.phase === 'saved' || (save.phase === 'failed' && !save.result?.retry);
     submit.textContent = loading ? 'Saving…' : save.phase === 'saved' ? 'Saved' : save.result?.retry ? 'Retry' : 'Save';
     status.textContent = save.result?.message ?? ''; card.dataset.message = String(!!status.textContent);
     input.setAttribute('aria-invalid', String(save.phase === 'ready' && !!save.result));
-    if (save.phase === 'saved' && !boardOpened) { boardOpened = true; showBoard(); }
+
   };
   const unsubscribe = save.subscribe(render); render();
   const unwatch = watchLayout(scene, root, region, options.onLayout);
   root.addEventListener('keydown', event => {
     event.stopPropagation();
-    if (event.target instanceof HTMLInputElement) return;
+    if (event.defaultPrevented || event.repeat || event.target instanceof HTMLInputElement) return;
     if (event.key.toLowerCase() === 'r' && (options.canRestart?.() ?? ready)) { event.preventDefault(); restart(); }
-    if (event.key.toLowerCase() === 'm') { event.preventDefault(); menu(); }
+    if (!menuButton.hidden && event.key.toLowerCase() === 'm') { event.preventDefault(); menu(); }
   });
   const cleanup = () => {
     if (!active) return;
     active = false; scene.events.off('shutdown', cleanup); unsubscribe(); unwatch(); corner.remove(); closeBoard?.();
+    window.clearTimeout(dismissTimer); root.remove();
     document.documentElement.removeAttribute('data-cd-result');
+    document.documentElement.removeAttribute('data-cd-result-cabinet');
   };
-  const reveal = () => {
+  const reveal = (immediate = false) => {
     if (!active) return;
-    const firstReveal = !ready; ready = true; render();
-    if (ONLINE_LEADERBOARD && firstReveal && input.value && totals.score > 0 && !declined) save.start(input.value);
+    const firstReveal = !ready;
+    ready = true; render();
+    if (immediate) { window.clearTimeout(dismissTimer); decline.hidden = false; }
+    else if (firstReveal && !card.hidden) dismissTimer = window.setTimeout(() => { decline.hidden = false; }, 2000);
   };
+  if (isCabinetEmbed()) document.documentElement.dataset.cdResultCabinet = 'true';
   document.documentElement.dataset.cdResult = 'true'; scene.events.once('shutdown', cleanup);
-  if (ONLINE_LEADERBOARD && ready && input.value && totals.score > 0) save.start(input.value);
   return Object.assign(cleanup, { reveal });
 }

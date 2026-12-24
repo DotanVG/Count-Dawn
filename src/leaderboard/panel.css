@@ -18,19 +18,20 @@
 .cd-region { position:absolute; min-width:0; min-height:0; }
 .cd-result-stage,.cd-result-stage .cd-region { pointer-events:none; }
 .cd-save-card,.cd-actions { pointer-events:auto; }
-.cd-save-card { position:absolute; left:61%; right:3%; bottom:54px; min-height:124px; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 20px; border:0; image-rendering:pixelated; border-image:url('/assets/ui/endscreen/panel_frame_9slice.png') 24 fill / 24px / 0 stretch; animation:cd-save-enter var(--cd-enter-ms,220ms) ease-out; }
-.cd-save-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-right:70px; }
+.cd-save-card { position:absolute; left:55%; right:3%; bottom:54px; min-height:124px; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 16px; border:1px solid #8f629b; border-radius:13px; background:#160c20ef; animation:cd-save-enter var(--cd-enter-ms,220ms) ease-out; }
+.cd-save-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .cd-save-card h2 { color:#c9a7ff; font-size:24px; line-height:1; }
 .cd-save-fields { display:flex; align-items:end; gap:12px; min-width:0; }
 .cd-save-card label { display:grid; flex:1; min-width:0; gap:4px; color:#9d8bbf; font:13px 'Trebuchet MS',sans-serif; }
 .cd-save-card input { font:16px 'Trebuchet MS',sans-serif; background:#0d0716; border-bottom:1px solid #9d8bbf; width:100%; min-width:0; user-select:text; -webkit-user-select:text; }
 .cd-save-card #cd-save { flex:none; min-width:92px; color:#f0b7bd; font-size:22px; font-weight:700; border-image-source:url('/assets/ui/endscreen/button_primary_9slice.png'); }
-.cd-online .cd-decline { position:absolute; top:2px; right:20px; padding:0 4px; background:none; border-image:none; color:#9d8bbf; font:13px 'Trebuchet MS',sans-serif; min-width:58px; min-height:44px; }
+.cd-online .cd-decline { align-self:flex-end; padding:0 7px; background:none; border-image:none; color:#9d8bbf; font:13px 'Trebuchet MS',sans-serif; min-width:58px; min-height:44px; }
 .cd-save-card [role=status]:empty { display:none; }
 .cd-save-card [role=status] { font:13px/1.2 'Trebuchet MS',sans-serif; color:#f0b7bd; overflow-wrap:anywhere; }
 .cd-actions { position:absolute; bottom:0; left:18%; right:18%; display:flex; align-items:center; justify-content:center; gap:24px; min-height:48px; }
 .cd-actions button { flex:1; white-space:nowrap; color:#e8ddff; font-size:20px; }
-.cd-result-stage[data-ready=false] .cd-restart { opacity:.5; }
+.cd-result-stage[data-complete=false] .cd-restart { flex:0 1 130px; opacity:.82; }
+.cd-result-stage[data-complete=true] .cd-restart { color:#f0b7bd; border-image-source:url('/assets/ui/endscreen/button_primary_9slice.png'); }
 .cd-has-board .cd-save-card { visibility:hidden; }
 .cd-corner { position:fixed; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); z-index:80; pointer-events:none; padding:8px; background:#190a20; border:1px solid #ab3453; font:13px 'Trebuchet MS',sans-serif; }
 .cd-spinner { display:inline-block; width:15px; height:15px; margin-right:7px; border:2px solid #ff7185; border-top-color:transparent; border-radius:50%; vertical-align:middle; animation:cd-spin .9s linear infinite; }
@@ -61,19 +62,17 @@
 .cd-board-status { color:#bda4c6; font:13px/1.35 'Trebuchet MS',sans-serif; }
 .cd-board-status:empty { display:none; }
 .cd-board .cd-refresh { padding:6px 12px; font-size:16px; }
-.cd-compact .cd-save-card { left:52%; right:2%; bottom:50px; min-height:90px; padding:8px 14px; gap:3px; }
+.cd-compact .cd-save-card { left:50%; right:2%; bottom:46px; min-height:0; padding:6px 9px; gap:3px; }
 .cd-compact .cd-save-card h2 { font-size:18px; }
 .cd-compact .cd-save-heading { min-height:22px; }
-.cd-compact .cd-decline { position:absolute; top:0; right:10px; min-height:44px; font-size:11px; }
+.cd-compact .cd-decline { min-height:34px; font-size:12px; }
 .cd-compact .cd-save-fields { gap:8px; }
 .cd-compact .cd-save-card label { display:block; }
 .cd-compact .cd-hint { display:none; }
 .cd-compact .cd-save-card input { padding:8px; font-size:16px; }
 .cd-compact .cd-save-card #cd-save { min-width:76px; padding:8px 12px; font-size:22px; }
 .cd-compact .cd-save-card [role=status] { font-size:11px; line-height:1.15; }
-.cd-compact .cd-save-card[data-message=true] .cd-save-heading { min-height:28px; justify-content:end; }
-.cd-compact .cd-save-card[data-message=true] h2 { display:none; }
-.cd-compact .cd-save-card[data-message=true] [role=status] { position:absolute; left:14px; right:78px; top:8px; }
+
 .cd-compact .cd-actions { left:max(10%,68px); right:10%; gap:8px; min-height:44px; }
 .cd-compact .cd-actions button { font-size:17px; padding:8px 12px; }
 .cd-compact .cd-board-panel { padding:12px 16px; gap:4px; }
@@ -89,7 +88,7 @@
 @keyframes cd-board-enter { from { opacity:0; transform:translateX(12px); } }
 @keyframes cd-row-enter { from { opacity:0; transform:translateY(4px); } }
 @keyframes cd-own-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.02); } }
-@media (orientation:portrait) { html[data-cd-result] #rotate-overlay { display:flex!important; } .cd-result-stage { visibility:hidden; } }
+@media (orientation:portrait) { html[data-cd-result]:not([data-cd-result-cabinet]) #rotate-overlay { display:flex!important; } html:not([data-cd-result-cabinet]) .cd-result-stage { visibility:hidden; } }
 @media (orientation:landscape) { html[data-cd-result] #rotate-overlay { display:none!important; } }
 @media (prefers-reduced-motion:reduce) {
   .cd-online * { animation:none!important; transition:none!important; }

@@ -5,8 +5,7 @@ import type { Box } from '../leaderboard/layout';
 import type { RunSummary } from '../types/game';
 import { END_LANES, END_SCREEN as C, easeOut, laneTiming } from './endScreenConfig';
 import { isTouchDevice } from '../game/device';
-import { LOCAL_BEST_SCORE } from '../platform/target';
-import { recordBestScore, scoreLabelText } from '../platform/bestScore';
+import { recordBestScore } from '../platform/bestScore';
 import { laneLabelLayout, scoreLabelY } from './endScreenLayout';
 
 const ASSETS = 'assets/ui/endscreen/';
@@ -82,7 +81,7 @@ export class RunDebrief {
   readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly title: Phaser.GameObjects.Text;
   private readonly cause: Phaser.GameObjects.Text;
-  private readonly titleBacking: Phaser.GameObjects.Rectangle;
+  private readonly titleBacking: Phaser.GameObjects.Graphics;
   private readonly groups: Phaser.GameObjects.Text[];
   private readonly rules: Phaser.GameObjects.Rectangle[];
   private readonly strip: Phaser.GameObjects.Rectangle;
@@ -96,6 +95,7 @@ export class RunDebrief {
   private readonly narrative: Phaser.GameObjects.Text;
   private readonly burst: Phaser.GameObjects.Sprite;
   private readonly totals;
+  private readonly personalBest: boolean;
   private elapsed = 0;
   private skippedAt: number | null = null;
   private scoreLanded = false;
@@ -108,12 +108,17 @@ export class RunDebrief {
   private plaqueY = 340;
   private footY = 300;
   private scoreScale = 5;
-  private readonly updateBound = (_time: number, delta: number) => this.update(delta);
+  private scoreX = 0;
+  private readonly startedAt = performance.now();
+  private readonly updateBound = () => this.update();
 
-  constructor(private readonly scene: Phaser.Scene, private readonly summary: RunSummary, private readonly onReady: () => void) {
+  constructor(private readonly scene: Phaser.Scene, private readonly summary: RunSummary, private readonly onReady: (immediate: boolean) => void) {
     this.totals = scoreStats(summary.stats);
     scene.cameras.main.setBackgroundColor('#362f43');
-    scene.add.image(640, 360, TEXTURES.roomBg).setDisplaySize(1280, 720);
+    const snapshotKey = 'end-screen-arena-snapshot';
+    const arena = summary.arenaSnapshot && scene.textures.addImage(snapshotKey, summary.arenaSnapshot);
+    scene.add.image(640, 360, arena ? snapshotKey : TEXTURES.roomBg).setDisplaySize(1280, 720);
+    if (arena) scene.events.once('shutdown', () => scene.textures.remove(snapshotKey));
     scene.add.rectangle(640, 360, 1280, 720, 0x0d0716, 0.55);
     const shade = scene.add.graphics();
     for (let i = 0; i < 32; i++) {
@@ -128,7 +133,7 @@ export class RunDebrief {
     }
     if (!scene.anims.exists('es-burst')) scene.anims.create({ key: 'es-burst', frames: scene.anims.generateFrameNumbers('es-blood-burst', { start: 0, end: 5 }), frameRate: C.burstFps, repeat: 0 });
     this.container = scene.add.container();
-    this.titleBacking = scene.add.rectangle(0, 0, 100, 100, 0x0d0716, 0.88);
+    this.titleBacking = scene.add.graphics();
     this.container.add(this.titleBacking);
     this.title = this.text('DAWN CLAIMS YOU', 48, C.colors.heading, true);
     this.cause = this.text(summary.cause === 'dawn' ? 'The sun found you outside your coffin.' : 'The hunters bled you dry.', 20);
@@ -151,8 +156,8 @@ export class RunDebrief {
     this.statLabels = ['Total kills', 'Nights survived', 'Blood drained', 'Time survived'].map(label => this.text(label, 16, C.colors.muted));
     this.finalNight = this.text('', 16, C.colors.muted).setBackgroundColor('#0d0716').setPadding(4, 2);
     // The portal build has no online leaderboard, so it keeps a best score of its own.
-    const scoreLabel = LOCAL_BEST_SCORE ? scoreLabelText(recordBestScore(this.totals.score)) : 'Final score';
-    this.scoreLabel = this.text(scoreLabel, 20, C.colors.heading, true);
+    this.personalBest = recordBestScore(this.totals.score).isNew;
+    this.scoreLabel = this.text('Final score', 20, C.colors.heading, true);
     this.score = new PixelNumber(scene, true); this.container.add(this.score.container); this.score.set(0);
     // No keyboard hint on touch screens (Playgama 1.4.7).
     const hint = isTouchDevice() ? 'Tap to reveal your reckoning' : 'Click or press Space to reveal your reckoning';
@@ -202,7 +207,7 @@ export class RunDebrief {
   }
 
   get canRestart(): boolean {
-    return this.finished && (this.skippedAt === null || this.elapsed - this.skippedAt >= C.skipRestartGuardMs);
+    return (this.skippedAt === null || this.elapsed - this.skippedAt >= C.skipRestartGuardMs);
   }
 
   skip(): void {
@@ -237,14 +242,16 @@ export class RunDebrief {
     const tiny = this.compact;
     this.title.setPosition(this.width / 2, this.tight ? 16 : tiny ? 22 : 48).setFontSize(this.tight ? 24 : tiny ? 30 : 48);
     this.cause.setPosition(this.width / 2, this.tight ? 36 : tiny ? 47 : 84).setFontSize(this.tight ? 11 : tiny ? 13 : 20);
-    this.titleBacking.setPosition(this.width / 2, this.tight ? 25 : tiny ? 33 : 62).setSize(Math.min(this.width, tiny ? 420 : 680), this.tight ? 48 : tiny ? 58 : 92);
+    const titleWidth = Math.min(this.width, tiny ? 420 : 680), titleHeight = this.tight ? 32 : tiny ? 44 : 70;
+    this.titleBacking.clear().fillStyle(0x0d0716, 0.82)
+      .fillRoundedRect((this.width - titleWidth) / 2, (this.tight ? 16 : tiny ? 22 : 48) - titleHeight / 2, titleWidth, titleHeight, 10);
     const margin = this.tight ? 0 : tiny ? 6 : 40;
     const groupY = this.tight ? 53 : h * (tiny ? 0.205 : 0.21), laneW = (w - margin * 2) / 8;
     this.groups.forEach((group, i) => group.setPosition(margin + laneW * (i === 0 ? 2.5 : 6.5), groupY).setFontSize(this.tight ? 10 : tiny ? 12 : 18));
     this.rules.forEach((rule, i) => rule.setPosition(margin + laneW * (i === 0 ? 2.5 : 6.5), groupY + (tiny ? 12 : 20)).setSize(laneW * (i === 0 ? 5 : 3) - 18, 1));
     this.spriteScale = tiny ? 1 : this.boardOpen ? 2 : 3;
     this.footY = this.tight ? 98 : h * (tiny ? 0.37 : 0.435); this.plaqueY = this.tight ? 100 : h * (tiny ? 0.395 : 0.475);
-    const statY = this.tight ? 165 : h * (tiny ? 0.585 : 0.665);
+    const statY = this.tight ? h * 0.33 : h * (tiny ? 0.585 : 0.665);
     this.lanes.forEach((lane, i) => {
       const x = Math.round(margin + laneW * (i + 0.5));
       lane.sprite.setX(x).setScale(this.spriteScale);
@@ -256,14 +263,14 @@ export class RunDebrief {
       lane.label.setPosition(x, this.snapWorld(label.y)).setFontSize(label.fontSize);
     });
     this.strip.setPosition(w / 2, statY).setSize(w - Math.max(12, margin * 2), this.tight ? 20 : tiny ? 24 : 64);
-    this.stats.forEach((stat, i) => stat.container.setPosition(this.snapWorld(w * (i + 0.5) / 4), this.snapWorld(statY - (tiny ? 0 : 9))).setScale(this.crispScale(tiny ? 1 : 2)));
+    this.stats.forEach((stat, i) => stat.container.setPosition(this.snapWorld(w * (i + 0.5) / 2), this.snapWorld(statY - (tiny ? 0 : 9))).setScale(this.crispScale(tiny ? 1 : 2)));
     this.statSuffix.forEach(label => label.setFontSize(this.tight ? 10 : 12));
     if (tiny) {
       const res = Math.max(1, Math.round((this.container.scaleX || 1) * 2));
       this.statSuffix.forEach(label => label.setResolution(res));
       this.lanes.forEach(lane => lane.label.setResolution(res));
     }
-    this.statLabels.forEach((label, i) => label.setPosition(w * (i + 0.5) / 4, statY + 18).setVisible(!tiny));
+    this.statLabels.forEach((label, i) => label.setPosition(w * (i + 0.5) / 2, statY + 18).setVisible(!tiny));
     this.finalNight.setText(`Final night: ${this.summary.bloodCollected} / ${this.summary.bloodTarget} blood  ·  survived ${this.summary.timeSurvivedSeconds}s`)
       .setPosition(w / 2, h * 0.745).setFontSize(tiny ? 11 : 16);
     if (tiny) this.finalNight.setPosition(w * 0.23, h * 0.655).setText(`Final night: ${this.summary.bloodCollected}/${this.summary.bloodTarget} blood · ${this.summary.timeSurvivedSeconds}s`);
@@ -271,22 +278,23 @@ export class RunDebrief {
     const scoreLabelFont = this.tight ? 11 : tiny ? 14 : 20;
     const digits = this.totals.score.toLocaleString('en-US').length;
     this.scoreScale = Math.max(1, Math.min(this.tight ? 1 : tiny ? 3 : 3, Math.floor(w * (this.boardOpen ? 0.8 : 0.43) / (digits * 10 + 2))));
-    const scoreY = this.tight ? 199 : h * (tiny ? 0.795 : 0.836);
-    this.scoreLabel.setPosition(scoreX, scoreLabelY(this.tight ? 182 : h * (tiny ? 0.70 : 0.79), scoreY, this.scoreScale, scoreLabelFont)).setFontSize(scoreLabelFont);
+    const scoreY = this.tight ? h * 0.64 : h * (tiny ? 0.795 : 0.836);
+    this.scoreLabel.setPosition(scoreX, scoreLabelY(this.tight ? h * 0.49 : h * (tiny ? 0.70 : 0.79), scoreY, this.scoreScale, scoreLabelFont)).setFontSize(scoreLabelFont);
     this.score.container.setPosition(this.tight ? w / 2 : scoreX, scoreY).setScale(this.scoreScale);
     if (this.tight) this.scoreLabel.setX(w / 2);
+    this.scoreX = this.tight ? w / 2 : scoreX;
     this.burst.setPosition(scoreX, this.score.container.y).setScale(tiny ? 2 : 4);
     this.narrative.setPosition(this.width / 2, h * 0.70).setFontSize(tiny ? 18 : 24);
     this.hint.setPosition(this.width / 2, h - (tiny ? 58 : 66)).setFontSize(tiny ? 12 : 16).setBackgroundColor('#0d0716').setPadding(3, 2);
   }
 
-  private update(delta: number): void {
-    this.elapsed += delta;
+  private update(): void {
+    this.elapsed = performance.now() - this.startedAt;
     if (this.finished) return;
     this.paint();
     const settled = this.skippedAt !== null && this.elapsed - this.skippedAt >= C.skipSettleMs;
     if (!this.finished && (this.reducedMotion || settled || this.elapsed >= C.saveAtMs)) {
-      this.finished = true; this.paint(); this.onReady();
+      this.finished = true; this.paint(); this.onReady(this.reducedMotion || this.skippedAt !== null);
     }
   }
 
@@ -295,13 +303,16 @@ export class RunDebrief {
     const time = instant ? C.saveAtMs : this.elapsed;
     const entrance = instant ? 1 : easeOut(time / C.titleEnterMs);
     const rise = (1 - entrance) * C.titleRisePixels;
-    this.title.setAlpha(entrance).setY((this.tight ? 16 : this.compact ? 22 : 48) + rise);
-    this.cause.setAlpha(entrance).setY((this.tight ? 36 : this.compact ? 47 : 84) + rise);
+    this.titleBacking.setVisible(!(this.tight && this.finished));
+    this.title.setVisible(!(this.tight && this.finished)).setAlpha(entrance).setY((this.tight ? 16 : this.compact ? 22 : 48) + rise);
+    this.cause.setVisible(false).setAlpha(entrance).setY((this.tight ? 36 : this.compact ? 47 : 84) + rise);
     this.lanes.forEach((lane, i) => {
       const timing = laneTiming(i, lane.value);
       const progress = Phaser.Math.Clamp((time - timing.start) / C.travelMs, 0, 1);
       const travel = progress * progress * (3 - 2 * progress);
       lane.sprite.setY(Math.round(this.footY - (1 - travel) * (this.compact ? 32 : 80)));
+      lane.sprite.setVisible(lane.value > 0 && time >= timing.start && !(this.tight && this.finished));
+      lane.plaque.setVisible(false); lane.label.setVisible(false); lane.digits.container.setVisible(false);
       const walking = !instant && lane.value > 0 && time >= timing.start && time < timing.land;
       const anim = `es-${walking ? 'walk' : 'stand'}-${END_LANES[i].kind}`;
       if (lane.value > 0 && lane.sprite.anims.currentAnim?.key !== anim) lane.sprite.play(anim);
@@ -314,30 +325,36 @@ export class RunDebrief {
     this.stats.forEach((stat, i) => {
       const n = Math.round(values[i] * easeOut((time - C.statsAtMs - i * C.statsStaggerMs) / C.statsCountMs));
       const text = i === 3 ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}` : this.compact ? String(n) : n.toLocaleString('en-US');
-      stat.set(n, text); stat.container.setVisible(time >= C.statsAtMs);
-      const suffix = this.statSuffix[i], showSuffix = this.compact && !(this.tight && i === 3) && time >= C.statsAtMs;
-      const sw = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), cx = sw * (i + 0.5) / 4, group = stat.width + 5 + suffix.width;
+      stat.set(n, text); stat.container.setVisible(i < 2 && time >= C.statsAtMs);
+      const suffix = this.statSuffix[i], showSuffix = this.compact && i < 2 && time >= C.statsAtMs;
+      const sw = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), cx = sw * (i + 0.5) / 2, group = stat.width + 5 + suffix.width;
       stat.container.x = this.snapWorld(showSuffix ? cx - group / 2 + stat.width / 2 : cx);
       if (showSuffix) suffix.setPosition(this.snapWorld(cx + group / 2 - suffix.width / 2), this.snapWorld(stat.container.y));
       suffix.setVisible(showSuffix);
     });
-    this.strip.setVisible(time >= C.statsAtMs);
-    this.statLabels.forEach(label => label.setVisible(!this.compact && time >= C.statsAtMs));
-    this.finalNight.setVisible(!this.compact && time >= C.statsAtMs);
-    this.score.set(this.totals.score * easeOut((time - C.scoreAtMs) / C.scoreCountMs));
+    this.strip.setVisible(false);
+    this.groups.forEach((group, i) => group.setVisible(time >= C.enterMs && !(this.tight && this.finished) &&
+      this.lanes.slice(i ? 5 : 0, i ? 8 : 5).some(lane => lane.value > 0)));
+    this.rules.forEach(rule => rule.setVisible(false));
+    this.statLabels.forEach((label, i) => label.setVisible(i < 2 && !this.compact && time >= C.statsAtMs));
+    this.finalNight.setVisible(false);
+    const scoreProgress = Phaser.Math.Clamp((time - C.scoreAtMs) / C.scoreCountMs, 0, 1);
+    this.score.set(this.totals.score * scoreProgress ** 2);
+    const slide = instant ? 1 : easeOut((time - C.scoreAtMs - C.scoreCountMs) / (C.saveAtMs - C.scoreAtMs - C.scoreCountMs));
+    const scoreX = Phaser.Math.Linear(this.width / 2, this.scoreX, slide);
+    this.score.container.setX(scoreX); this.scoreLabel.setX(scoreX); this.burst.setX(scoreX);
     this.score.container.setVisible(time >= C.scoreAtMs); this.scoreLabel.setVisible(time >= C.scoreAtMs); this.hint.setVisible(time < C.scoreAtMs);
-    this.narrative.setVisible(time < C.statsAtMs);
+    this.narrative.setVisible(false);
     if (!this.scoreLanded && time >= C.scoreAtMs + C.scoreCountMs) {
       this.scoreLanded = true;
+      if (this.personalBest) this.scoreLabel.setText('New High Score').setColor('#ffc1d2');
       if (!instant && this.totals.score > 0) {
-        this.burst.setVisible(true).play('es-burst');
-        this.scene.cameras.main.flash(C.punchMs, 255, 255, 255, false);
-        this.scene.cameras.main.shake(C.shakeMs, C.shakePixels / 1280, false);
+        this.burst.setAlpha(this.personalBest ? 1 : 0.55).setVisible(true).play('es-burst');
       }
     }
     const age = time - C.scoreAtMs - C.scoreCountMs;
-    const punch = !instant && age >= 0 && age < C.punchMs ? 1 + C.punchAmount * Math.sin(Math.PI * age / C.punchMs) : 1;
-    this.score.container.setScale(this.scoreScale * punch);
+    const punch = !instant && age >= 0 && age < C.punchMs ? 1 + (this.personalBest ? C.punchAmount : C.punchAmount / 2) * Math.sin(Math.PI * age / C.punchMs) : 1;
+    this.score.container.setScale(this.scoreScale * (0.88 + 0.12 * scoreProgress) * punch);
   }
 }
 
