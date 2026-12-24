@@ -40,7 +40,7 @@
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.18.0",
     "eslint": "^10.17.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.2"
   }
 }
