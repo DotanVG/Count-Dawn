@@ -37,10 +37,10 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.18.0",
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   }
 }
