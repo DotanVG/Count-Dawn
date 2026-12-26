@@ -327,7 +327,9 @@ export class RunDebrief {
       const text = i === 3 ? `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}` : this.compact ? String(n) : n.toLocaleString('en-US');
       stat.set(n, text); stat.container.setVisible(i < 2 && time >= C.statsAtMs);
       const suffix = this.statSuffix[i], showSuffix = this.compact && i < 2 && time >= C.statsAtMs;
-      const sw = this.width * (this.tight ? 0.48 : this.boardOpen && !this.compact ? 0.59 : 1), cx = sw * (i + 0.5) / 2, group = stat.width + 5 + suffix.width;
+      // Compact save cards start halfway across the result, including during a retry.
+      const sw = this.width * (this.compact ? 0.48 : this.boardOpen ? 0.59 : 1);
+      const cx = sw * (i + 0.5) / 2, group = stat.width + 5 + suffix.width;
       stat.container.x = this.snapWorld(showSuffix ? cx - group / 2 + stat.width / 2 : cx);
       if (showSuffix) suffix.setPosition(this.snapWorld(cx + group / 2 - suffix.width / 2), this.snapWorld(stat.container.y));
       suffix.setVisible(showSuffix);
