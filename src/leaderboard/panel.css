@@ -88,7 +88,7 @@
 @keyframes cd-board-enter { from { opacity:0; transform:translateX(12px); } }
 @keyframes cd-row-enter { from { opacity:0; transform:translateY(4px); } }
 @keyframes cd-own-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.02); } }
-@media (orientation:portrait) { html[data-cd-result]:not([data-cd-result-cabinet]) #rotate-overlay { display:flex!important; } html:not([data-cd-result-cabinet]) .cd-result-stage { visibility:hidden; } }
+@media (orientation:portrait) { html[data-cd-result]:not([data-cd-result-cabinet]):not([data-cd-board]) #rotate-overlay { display:flex!important; } html:not([data-cd-result-cabinet]) .cd-result-stage { visibility:hidden; } }
 @media (orientation:landscape) { html[data-cd-result] #rotate-overlay { display:none!important; } }
 @media (prefers-reduced-motion:reduce) {
   .cd-online * { animation:none!important; transition:none!important; }

@@ -150,7 +150,7 @@ export function openBoard(scene: Phaser.Scene, options: BoardOptions = {}): () =
   const controls = node('div', '', 'cd-board-controls'); controls.append(refresh, button('Close', close)); header.append(controls);
   const columns = node('div', '', 'cd-board-columns'); columns.setAttribute('aria-hidden', 'true');
   columns.append(node('span', 'Rank'), node('span', 'Score'));
-  panel.append(header, tabs, columns, list, status); region.append(panel); root.append(region); document.body.append(root);
+  panel.append(header, tabs, status, columns, list); region.append(panel); root.append(region); document.body.append(root);
   document.documentElement.dataset.cdBoard = 'true';
   cleanup = watchLayout(scene, root, region); scene.events.once('shutdown', close);
   trap(root, close); all.focus(); void load(); return close;
