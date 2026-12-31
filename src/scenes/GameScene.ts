@@ -83,6 +83,7 @@ import { TEXTURES, ANIMS, AUDIO, BLOOD_DECALS, type Dir4 } from '../utils/assetK
 import { VAMPIRE_SUNBURN_DURATION_MS } from '../utils/animations';
 import { emptyRunStats } from '../types/game';
 import type { BossKind, EndCause, HunterKind, RunStats, RunSummary } from '../types/game';
+import { menuLift, START_PEAK, START_Y } from '../ui/menuPlacement';
 import { setConsentMenuLinks } from '../utils/consentLinks';
 import { ESC_PAUSES, ONLINE_LEADERBOARD } from '../platform/target';
 
@@ -591,7 +592,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const start = this.add
-      .text(cx, 630, 'START NIGHT', {
+      .text(cx, START_Y, 'START NIGHT', {
         fontFamily: FONT,
         fontSize: '34px',
         color: '#f0b7bd',
@@ -600,14 +601,14 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
-    const startFrame = this.add.nineslice(cx, 630, 'menu-start-frame', undefined, start.width, start.height, 16, 16, 16, 16);
+    const startFrame = this.add.nineslice(cx, START_Y, 'menu-start-frame', undefined, start.width, start.height, 16, 16, 16, 16);
     start.on('pointerover', () => startFrame.setTint(0xffdddd));
     start.on('pointerout', () => startFrame.clearTint());
     start.on('pointerdown', () => this.startIntro());
 
     this.tweens.add({
       targets: [start, startFrame],
-      scale: { from: 1, to: 1.05 },
+      scale: { from: 1, to: START_PEAK },
       duration: 800,
       yoyo: true,
       repeat: -1,
@@ -615,6 +616,35 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.menuUi = this.add.container(0, 0, [dim, cover, tagline, controls, startFrame, start]).setDepth(DEPTHS.menu);
+
+    // Measure the fixed bar before its entrance transform. Keep the dimmer stationary.
+    const place = (): void => {
+      const bar = document.querySelector<HTMLElement>('.dvc-bar');
+      const box = bar?.getBoundingClientRect();
+      const bounds = bar && box ? { left: box.left, right: box.right, width: box.width, top: bar.offsetTop } : null;
+      const lift = menuLift(this.game.canvas.getBoundingClientRect(), bounds, start.width, start.height);
+      cover.y = 260 - lift;
+      tagline.y = 470 - lift;
+      controls.y = 545 - lift;
+      start.y = startFrame.y = START_Y - lift;
+    };
+    const resize = new ResizeObserver(place);
+    const watch = (): void => {
+      resize.disconnect();
+      resize.observe(this.game.canvas);
+      const bar = document.querySelector('.dvc-bar');
+      if (bar) resize.observe(bar);
+      place();
+    };
+    const observer = new MutationObserver(watch);
+    observer.observe(document.body, { childList: true });
+    this.scale.on('resize', place);
+    this.menuUi.once('destroy', () => {
+      observer.disconnect();
+      resize.disconnect();
+      this.scale.off('resize', place);
+    });
+    watch();
 
     this.input.keyboard?.once('keydown-ENTER', () => this.startIntro());
 
