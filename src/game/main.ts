@@ -11,11 +11,25 @@ import { gameSettings } from '../data/gameSettings';
 import { installAudioDirector } from '../systems/AudioDirector';
 
 if (!isCabinetEmbed() && location.hostname === 'count-dawn.vercel.app') {
-  const beforeSend = <T extends { url: string }>(event: T): T => ({
-    ...event, url: location.origin + location.pathname,
-  });
-  inject({ beforeSend });
-  injectSpeedInsights({ beforeSend });
+  type Consent = { get(): string | null; onChange(fn: () => void): void };
+  const consent = () => (window as Window & { dvConsent?: Consent }).dvConsent;
+  function connect(): void {
+    const api = consent();
+    if (!api) return;
+    let loaded = false;
+    const start = (): void => {
+      if (loaded || api.get() !== 'granted') return;
+      loaded = true;
+      const beforeSend = <T extends { url: string }>(event: T) =>
+        api.get() === 'granted' ? { ...event, url: location.origin + location.pathname } : null;
+      inject({ beforeSend });
+      injectSpeedInsights({ beforeSend });
+    };
+    api.onChange(start);
+    start();
+  }
+  if (consent()) connect();
+  else window.addEventListener('dv-consent-ready', connect, { once: true });
 }
 
 // Boot immediately into the original menu. Phaser and AudioDirector retain
