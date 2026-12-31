@@ -113,11 +113,11 @@
   var lang = String(cfg.lang || data.lang || d.documentElement.lang || navigator.language || 'en').toLowerCase();
   var he = lang.indexOf('he') === 0 || lang.indexOf('iw') === 0;
   var T = he ? {
-    text: 'האתר משתמש ב-Google Analytics (עוגיות ניתוח) רק אם מאשרים. בלי אישור, הוא לא נטען.',
+    text: 'רק באישורכם נשתמש ב־Google Analytics (עוגיות), Vercel Analytics ו־Speed Insights.',
     accept: 'אישור', decline: 'דחייה', privacy: 'מדיניות פרטיות', settings: 'הגדרות עוגיות',
     cookies: 'עוגיות', label: 'הסכמה לעוגיות', now: { granted: 'כרגע: מאושר.', denied: 'כרגע: נדחה.' },
   } : {
-    text: 'This site uses Google Analytics (analytics cookies) only if you accept. Without it, nothing is loaded.',
+    text: 'Only if you accept, we use Google Analytics (cookies), Vercel Analytics and Speed Insights.',
     accept: 'Accept', decline: 'Decline', privacy: 'Privacy policy', settings: 'Cookie settings',
     cookies: 'Cookies', label: 'Cookie consent', now: { granted: 'Currently: accepted.', denied: 'Currently: declined.' },
   };
