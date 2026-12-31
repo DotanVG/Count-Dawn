@@ -11,7 +11,7 @@ const MAX_ACTIVE = 10_000, MAX_RATES = 20_000;
 const GET_LEADERBOARD_LIMIT = 60;
 interface State extends Totals {
   night: number; startedAt: number; lastEnd: number; ended: boolean; used: boolean;
-  near: number; flagged: boolean; lastHash: string; version: string;
+  near: number; flagged: boolean; lastHash: string; version: string; submitReceipt?: string;
 }
 export class Rejection extends Error {
   status: number;
@@ -52,7 +52,6 @@ export function createService(db: Client, env: Environment, now: () => number = 
     const row = result.rows[0];
     if (!row || row.session !== digest(session)) throw new Rejection(401,'Run token is missing or expired.');
     const state = JSON.parse(String(row.state)) as State;
-    if (state.used) throw new Rejection(409,'This run has already been saved.');
     return {token,state};
   }
   async function persist(tx: Transaction, token: string, state: State) {
@@ -114,6 +113,12 @@ export function createService(db: Client, env: Environment, now: () => number = 
         try { loaded = await load(tx,body.token,browserSession ?? cookie ?? '',at); }
         catch (error) { if (error instanceof Rejection) return json({error:error.message},error.status); throw error; }
         const {token,state} = loaded;
+        if (state.used) {
+          const sameSubmission = action === 'submit' && typeof body.nickname === 'string' &&
+            !nicknameError(body.nickname) && body.score === state.score &&
+            state.submitReceipt === digest(displayName(body.nickname));
+          return sameSubmission ? json({ok:true}) : json({error:'This run has already been saved.'},409);
+        }
         if (action === 'checkpoint') {
           const hash = digest(JSON.stringify(body));
           if (state.lastHash === hash) return json({ok:true}); // lost-ACK retry, no double credit
@@ -150,6 +155,8 @@ export function createService(db: Client, env: Environment, now: () => number = 
           score:state.score,nights:state.nights,kills:state.kills,blood:state.blood,flagged:Number(state.flagged),
           game_version:GAME_VERSION,week_key:weekKey(at),updated_at:at},tx);
         state.used=true;
+        // Commit the receipt with the score, so a lost success response can be acknowledged without another write.
+        state.submitReceipt=digest(displayName(body.nickname as string));
         await persist(tx,token,state);
         return json({ok:true});
       });
