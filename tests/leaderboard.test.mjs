@@ -101,7 +101,8 @@ test('single-use session-bound token, exact recomputation and hidden review data
   assert.equal((await h.call('submit',{token,score:650,nickname:'Dracula'},{cookie:'cd_session='+'b'.repeat(64)})).status,401);
   assert.equal((await h.submit(token,9999)).status,400);
   assert.equal((await h.submit(token,650)).status,200);
-  assert.equal((await h.submit(token,650)).status,409);
+  assert.equal((await h.submit(token,650)).status,200);
+  assert.equal((await h.call('submit',{token,score:650,nickname:'Dracula'},{cookie:'cd_session='+'b'.repeat(64)})).status,401);
   const rows=await h.service.store.topAllTime('preview');assert.equal(rows[0].score,650);
   assert.deepEqual(Object.keys(rows[0]).sort(),['blood','kills','nickname','nights','rank','score']);
 });
@@ -187,16 +188,19 @@ test('GET /api/leaderboard is allowed under 60/min per IP and returns 429 over t
   h.advance(60000);
   assert.equal((await board('local')).status,200);
 });
-test('parallel submit cannot consume a token twice; failed score write rolls token back',async t=>{
+test('parallel and lost-ACK submits retain one write; failed score write rolls token back',async t=>{
   const h=await harness(t),token=await h.start();h.advance(59000);
   await h.checkpoint(token,log(1,{outcome:'death'}));
   await h.db.execute("CREATE TRIGGER fail_score BEFORE INSERT ON scores BEGIN SELECT RAISE(ABORT,'local fault'); END");
   assert.equal((await h.submit(token,650)).status,503);
   await h.db.execute('DROP TRIGGER fail_score');
   const results=await Promise.all([h.submit(token,650),h.submit(token,650)]);
-  assert.equal(results.filter(r=>r.status===200).length,1);
-  assert.ok(results.some(r=>[409,503].includes(r.status)));
-  assert.equal((await h.submit(token,650)).status,409);
+  assert.ok(results.some(r=>r.status===200));
+  assert.ok(results.every(r=>[200,503].includes(r.status)));
+  await h.db.execute("CREATE TRIGGER forbid_replay BEFORE INSERT ON scores BEGIN SELECT RAISE(ABORT,'no replay writes'); END");
+  assert.equal((await h.submit(token,650)).status,200);
+  assert.equal((await h.submit(token,650,'Another Count')).status,409);
+  assert.equal((await h.service.store.topAllTime('preview')).length,1);
 });
 
 function entry(name='Count',score=100,env='preview',at=Date.UTC(2026,11,5)) {
