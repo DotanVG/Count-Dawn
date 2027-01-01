@@ -38,3 +38,7 @@ Sources: .github/workflows/ci.yml · tests/ · vercel.json · itch/
 - [`package.json`](https://github.com/DotanVG/Count-Dawn/blob/staging/package.json)
 - [`vercel.json`](https://github.com/DotanVG/Count-Dawn/blob/staging/vercel.json)
 - [GitHub Actions history](https://github.com/DotanVG/Count-Dawn/actions)
+
+## Release promotion
+
+Every release, including hotfixes, must first pass the normal checks and a smoke test on staging. Record the staged commit or artifact and tested scope. If staging includes unrelated work, prepare a release branch from current `main` with only the approved staged commits or patches and their dependencies. Test that exact release candidate on staging before promoting it; never merge all of staging just to release a subset. Obtain explicit approval for production, use the normal merge and deploy gates, then verify the active production version. Back-sync shipped changes missing from staging without removing deliberate staging-only work.

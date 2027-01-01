@@ -4,6 +4,7 @@ Personal project owned by DotanVG. Branch from current `origin/staging` and open
 PRs to `staging`; never push directly to `staging` or `main` or promote without approval.
 Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build` and `npm test`
 before handoff. Follow the repository's existing game, asset and deployment docs.
+See the [release promotion rules](docs/CI-CD.md#release-promotion) before any production release.
 
 ## Reuse first
 
